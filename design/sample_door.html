@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>304호의 계절들 · 아트 샘플</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#23304A;      /* 밤 창밖 */
+    --wall:#3B4560;       /* 소등 직전의 벽 */
+    --door:#9DBDB0;       /* 민트 회색 철문 */
+    --floor:#D2A54E;      /* 황토 장판 */
+    --postit:#F3DC5C;     /* 포스트잇 */
+    --paper:#FAFAF5;      /* 프린터 용지 */
+    --ink:#2A2724;        /* 볼펜 */
+    --stamp:#C7372F;      /* 인주 — 위험·도장 전용 */
+    --corridor:#EEF3DF;   /* 복도 형광등 */
+    --wood:#8A6A44;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;background:#151a26}
+  body{display:grid;place-items:center;font-family:"Gowun Dodum",sans-serif;color:var(--ink)}
+  .stage{position:relative;width:1280px;height:720px;overflow:hidden;background:var(--wall);
+    transform-origin:center;transform:scale(var(--s,1))}
+  /* 종이 질감 */
+  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.18;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* 스탠드 불빛 */
+  .lamp-glow{position:absolute;left:150px;top:180px;width:760px;height:620px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,214,140,.38),rgba(255,214,140,.12) 60%,transparent);}
+
+  /* 창문: 학기는 창밖만 바뀐다 */
+  .window{position:absolute;left:70px;top:56px;width:300px;height:210px;background:var(--night);
+    border:12px solid #CFD3CC;box-shadow:inset 0 0 0 2px #9aa09a, 0 2px 0 #1e2433}
+  .window::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;background:#CFD3CC}
+  .window svg{position:absolute;inset:0;width:100%;height:100%}
+  .calendar{position:absolute;left:392px;top:70px;width:92px;background:var(--paper);padding:8px 6px 10px;
+    text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25);transform:rotate(2deg)}
+  .calendar::before{content:"";position:absolute;top:-6px;left:40px;width:12px;height:12px;border-radius:50%;background:#555}
+  .calendar b{display:block;font-family:"Nanum Pen Script";font-weight:400;font-size:34px;line-height:1}
+  .calendar span{font-size:13px;color:#6b6258}
+
+  /* 선반: 이전 거주자들이 남긴 것 */
+  .shelf{position:absolute;left:520px;top:206px;width:380px;height:14px;background:var(--wood);
+    box-shadow:0 6px 0 rgba(0,0,0,.25)}
+  .heir{position:absolute;bottom:14px}
+  .heir .tag{position:absolute;top:100%;margin-top:16px;white-space:nowrap;font-family:"Nanum Pen Script";font-size:20px;
+    background:var(--paper);padding:0 6px;color:#4b443d;transform-origin:top center}
+  .heir .tag::before{content:"";position:absolute;left:50%;top:-16px;height:16px;border-left:1px solid #cfc6b6}
+  .cooker{left:28px;width:70px;height:56px;background:#E9E4DA;border-radius:22px 22px 10px 10px;box-shadow:inset 0 -10px 0 #cfc8ba}
+  .cooker::after{content:"";position:absolute;left:24px;top:-8px;width:22px;height:10px;border-radius:6px 6px 0 0;background:#bdb6a8}
+  .binder{left:150px;width:30px;height:84px;background:#5E7C6A;box-shadow:34px 0 0 #7d5c4c, 66px 0 0 #3f556e}
+  .memo{left:290px;width:54px;height:54px;background:var(--postit);transform:rotate(-8deg);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+
+  /* 바닥과 책상 */
+  .floor{position:absolute;left:0;right:0;bottom:0;height:130px;background:var(--floor);
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 160px)}
+  .desk{position:absolute;left:0;top:610px;width:960px;height:110px;background:#A98458;
+    box-shadow:inset 0 10px 0 #BC966A, inset 0 -60px 0 #8A6A44}
+
+  /* 문: 이 화면의 단 하나의 큰 움직임 */
+  .doorway{position:absolute;left:990px;top:110px;width:220px;height:490px;background:var(--corridor);overflow:hidden;
+    box-shadow:0 0 0 14px #6F8C82}
+  .doorway .tube{position:absolute;top:18px;left:30px;right:30px;height:8px;background:#fff;box-shadow:0 0 30px 10px rgba(255,255,240,.9)}
+  .figure{position:absolute;left:52px;bottom:-4px;width:120px;height:390px;opacity:0}
+  .door{position:absolute;left:990px;top:110px;width:220px;height:490px;background:var(--door);
+    transform-origin:right center;transform:perspective(1400px) rotateY(0deg);
+    box-shadow:inset 0 0 0 3px #86a79a}
+  .door .plate{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:var(--paper);
+    padding:4px 14px;font-size:22px;letter-spacing:.05em;box-shadow:0 1px 0 #6f8c82}
+  .door .knob{position:absolute;left:22px;top:250px;width:16px;height:46px;border-radius:8px;background:#c9cdc6}
+  .spill{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none;opacity:0;
+    background:linear-gradient(200deg,rgba(238,243,223,.0) 40%,rgba(238,243,223,.28) 70%);
+    clip-path:polygon(990px 600px,1210px 600px,1100px 720px,520px 720px)}
+
+  .stage.open .door{animation:open 1.1s cubic-bezier(.3,.1,.2,1) .4s forwards}
+  .stage.open .spill{animation:fade .8s ease-out 1s forwards}
+  .stage.open .figure{animation:fade .6s ease-out 1.3s forwards}
+  .stage.open .sheet,.stage.open .notes{animation:fade .5s ease-out 1.8s backwards}
+  @keyframes open{to{transform:perspective(1400px) rotateY(-68deg)}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  /* 사건 원고: 스탠드 아래 프린트 한 장 */
+  .sheet{position:absolute;left:96px;top:282px;width:470px;padding:26px 30px 28px;background:var(--paper);
+    transform:rotate(-1.2deg);box-shadow:0 3px 0 rgba(0,0,0,.18), 0 18px 30px -18px rgba(0,0,0,.5)}
+  .sheet .who{font-size:15px;color:#7a7066}
+  .sheet h1{font-weight:400;font-size:30px;line-height:1.25;margin:4px 0 12px;letter-spacing:-.01em}
+  .sheet p{font-size:17px;line-height:1.75;max-width:40em}
+  .sheet q{display:block;margin-top:8px;quotes:"\201C" "\201D"}
+
+  /* 선택지: 책상 위 포스트잇 */
+  .notes{position:absolute;left:600px;top:282px;width:320px;display:flex;flex-direction:column;gap:12px}
+  .note{all:unset;cursor:pointer;display:block;background:var(--postit);padding:12px 16px 14px;font-family:"Nanum Pen Script";
+    font-size:25px;line-height:1.05;color:#2b2a22;box-shadow:0 2px 0 rgba(0,0,0,.18), 0 12px 14px -12px rgba(0,0,0,.6);
+    transition:transform .18s}
+  .note small{display:block;margin-top:6px;font-family:"Gowun Dodum";font-size:13px;line-height:1.4;color:#6d6233}
+  .note:nth-child(1){transform:rotate(1.5deg)}
+  .note:nth-child(2){transform:rotate(-1deg) translateX(10px);background:#F6E37A}
+  .note:nth-child(3){transform:rotate(2deg) translateX(-4px)}
+  .note:hover{transform:rotate(0) translateY(-3px)}
+  .note:focus-visible{outline:3px solid var(--night);outline-offset:3px}
+  .note.peel{animation:peel .5s ease-in forwards}
+  @keyframes peel{to{transform:translate(40px,-30px) rotate(14deg);opacity:0}}
+
+  /* 생활비·마음·학점: 책상 위 물건 */
+  .things{position:absolute;left:110px;top:566px;display:flex;gap:46px;align-items:flex-end}
+  .thing{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff6e2;font-size:15px}
+  .thing em{font-style:normal;font-family:"Nanum Pen Script";font-size:24px;line-height:1}
+  .thing.low em{color:#ffd9d4}
+  .wallet{width:86px;height:56px;background:#3a2e28;border-radius:6px;position:relative}
+  .wallet i{position:absolute;top:-10px;width:22px;height:30px;background:#9bbf8a;border:1px solid #6e8f60}
+  .plant{position:relative;width:70px;height:74px}
+  .plant .pot{position:absolute;bottom:0;left:15px;width:40px;height:30px;background:#b5603d;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}
+  .plant .leaf{position:absolute;bottom:28px;left:33px;width:5px;height:38px;background:#5b8a4e;transform-origin:bottom center;border-radius:3px}
+  .books{display:flex;flex-direction:column-reverse;gap:2px}
+  .books i{display:block;height:11px;width:80px;background:#4d6380}
+  .books i:nth-child(2n){background:#9a5a48;width:74px}
+  .books i:nth-child(3n){background:#cdb98f;width:84px}
+
+  @media (prefers-reduced-motion:reduce){
+    .stage.open .door{animation:none;transform:perspective(1400px) rotateY(-68deg)}
+    .stage.open .spill,.stage.open .figure,.stage.open .sheet,.stage.open .notes{animation:none;opacity:1}
+    .note,.note.peel{transition:none;animation:none}
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-label="304호 방 안">
+  <div class="lamp-glow"></div>
+
+  <div class="window" aria-label="창밖: 가을밤">
+    <svg viewBox="0 0 276 186" aria-hidden="true">
+      <circle cx="210" cy="40" r="14" fill="#E8E2C4"/>
+      <rect x="0" y="120" width="276" height="66" fill="#1a2236"/>
+      <rect x="20" y="95" width="40" height="91" fill="#2c3854"/><rect x="28" y="104" width="6" height="8" fill="#e6c56b"/>
+      <rect x="170" y="110" width="70" height="76" fill="#2c3854"/><rect x="186" y="124" width="6" height="8" fill="#e6c56b"/><rect x="214" y="140" width="6" height="8" fill="#e6c56b"/>
+      <g fill="#C9793A"><circle cx="80" cy="60" r="3"/><circle cx="120" cy="96" r="2.5"/><circle cx="96" cy="140" r="3"/><circle cx="250" cy="90" r="2.5"/></g>
+    </svg>
+  </div>
+  <div class="calendar"><b>2학기</b><span>1학년</span></div>
+
+  <div class="shelf" aria-label="선반: 이전 거주자들이 남긴 물건">
+    <div class="heir cooker"><span class="tag" style="left:-6px;transform:rotate(-3deg)">선배의 밥솥</span></div>
+    <div class="heir binder"><span class="tag" style="left:8px;transform:rotate(2deg)">닳은 족보</span></div>
+    <div class="heir memo"><span class="tag" style="left:-14px;transform:rotate(6deg)">타리크의 메모지</span></div>
+  </div>
+
+  <div class="floor"></div>
+  <div class="desk" aria-hidden="true"></div>
+  <div class="spill"></div>
+
+  <div class="doorway" aria-hidden="true">
+    <div class="tube"></div>
+    <svg class="figure" viewBox="0 0 120 390">
+      <!-- 벽을 짚고 기댄 실루엣, 목도리만 색 -->
+      <path d="M62 40c14 0 24 11 24 25s-10 26-24 26-24-12-24-26 10-25 24-25z" fill="#1d2230"/>
+      <path d="M34 100c8-8 48-10 58 0l14 120-10 4 2 166H70l-6-130-8 130H34l2-166-10-6z" fill="#1d2230"/>
+      <path d="M100 118l18-30 4 4-16 34z" fill="#1d2230"/>
+      <path d="M38 92c14 10 40 10 52 0l2 16c-16 10-40 10-56 0z" fill="#B8413A"/>
+      <path d="M44 106l-6 46 12 2 6-44z" fill="#B8413A"/>
+    </svg>
+  </div>
+  <div class="door"><span class="plate">304</span><span class="knob"></span></div>
+
+  <article class="sheet" aria-live="polite">
+    <div class="who">타리크, 복도 끝방 유학생</div>
+    <h1>복도 끝방의 거친 숨소리</h1>
+    <p>공동 세탁실 앞을 지나는데 끝방 유학생 타리크가 벽을 짚고 주저앉아 불덩이 같은 숨을 몰아쉬고 있다. 다가서자 그는 손사래를 쳤다.
+      <q>보험 아직 안 나왔어요. 동정하는 거면 그냥 가세요.</q></p>
+  </article>
+
+  <div class="notes" role="group" aria-label="어떻게 할까">
+    <button class="note">봉투에 현금을 넣어 억지로 손에 쥐여 준다<small>선의지만 자존심 강한 사람에겐 상처가 될 수 있다</small></button>
+    <button class="note">"나도 야간진료소 가는데, 영어 서류 좀 도와줘."<small>오늘 밤 공부는 포기해야 하지만 구실이 자연스럽다</small></button>
+    <button class="note">생수 한 병만 문 앞에 두고 온다<small>누구도 다치지 않지만 거리는 좁혀지지 않는다</small></button>
+  </div>
+
+  <div class="things">
+    <div class="thing low" aria-label="생활비 3/10">
+      <div class="wallet"><i style="left:10px"></i><i style="left:26px;transform:rotate(-8deg)"></i><i style="left:42px;transform:rotate(6deg)"></i></div>
+      <em>생활비 3</em>
+    </div>
+    <div class="thing" aria-label="마음 6/10">
+      <div class="plant" id="plant"><div class="pot"></div></div>
+      <em>마음 6</em>
+    </div>
+    <div class="thing" aria-label="학점 5/10">
+      <div class="books"><i></i><i></i><i></i><i></i><i></i></div>
+      <em>학점 5</em>
+    </div>
+  </div>
+</main>
+<script>
+  // 화면 맞춤
+  const fit=()=>document.getElementById('stage').style.setProperty('--s',Math.min(innerWidth/1280,innerHeight/720,1.5));
+  addEventListener('resize',fit);fit();
+  // 화분 잎 = 마음 수치
+  const plant=document.getElementById('plant');
+  for(let i=0;i<6;i++){const l=document.createElement('div');l.className='leaf';l.style.transform=`rotate(${-50+i*20}deg)`;l.style.height=(30+((i*7)%14))+'px';plant.appendChild(l);}
+  // 한 번의 연출: 문이 열린다
+  requestAnimationFrame(()=>document.getElementById('stage').classList.add('open'));
+  document.querySelectorAll('.note').forEach(n=>n.addEventListener('click',()=>{n.classList.add('peel');setTimeout(()=>{const s=document.getElementById('stage');s.classList.remove('open');void s.offsetWidth;s.classList.add('open');document.querySelectorAll('.note').forEach(x=>x.classList.remove('peel'))},1400)}));
+</script>
+</body>
+</html>

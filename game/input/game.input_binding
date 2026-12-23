@@ -1,0 +1,11 @@
+mouse_trigger { input: MOUSE_BUTTON_1 action: "click" }
+key_trigger { input: KEY_ENTER action: "enter" }
+key_trigger { input: KEY_ESC action: "escape" }
+key_trigger { input: KEY_LEFT action: "prev" }
+key_trigger { input: KEY_RIGHT action: "next" }
+key_trigger { input: KEY_1 action: "option1" }
+key_trigger { input: KEY_2 action: "option2" }
+key_trigger { input: KEY_3 action: "option3" }
+key_trigger { input: KEY_4 action: "option4" }
+key_trigger { input: KEY_5 action: "option5" }
+key_trigger { input: KEY_6 action: "option6" }

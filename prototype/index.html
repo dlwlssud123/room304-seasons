@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>304호의 계절들</title>
+<style>
+@font-face{font-family:Room304Notes;src:url("../game/assets/Room304Pen.ttf") format("truetype");font-display:swap}
+:root{--paper:#fffdf8;--ink:#292f2a;--muted:#706b61;--rule:#e3dbcd;--green:#205f51;--soft:#e7efe7;--clay:#a94c32}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e8;color:var(--ink);font:16px/1.65 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em}
+main{width:min(1180px,94%);margin:auto}
+button{font:inherit;font-weight:700;color:inherit;background:var(--paper);border:1px solid var(--rule);padding:10px 16px;border-radius:12px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{background:#eff5ed;border-color:#569182}
+button:focus-visible{outline:3px solid #c87832;outline-offset:3px}
+small,.muted{display:block;color:var(--muted);font-size:13px;font-weight:400;line-height:1.55}
+h1,h2,h3,p,blockquote{margin:0}
+h1,h2{font-family:"Nanum Myeongjo","Batang",serif;letter-spacing:-.055em;line-height:1.45}
+h1{font-size:27px}
+h2{font-size:clamp(23px,2.15vw,29px);margin-bottom:12px}
+h3{font-size:16px}
+header,.row,footer,.speaker,.person,.identity,.brand{display:flex;align-items:center;gap:12px}
+header,.row,footer{justify-content:space-between}
+header{padding:24px 0 20px}
+.brand{color:#23483e}
+.logo{display:grid;place-items:center;width:42px;height:42px;background:var(--green);border-radius:50% 50% 10px 10px;font-size:23px;color:#ffe4a3}
+#album{padding:8px 14px;font-size:14px}
+#albumCount,.tag{display:inline-block;padding:2px 9px;background:var(--soft);color:var(--green);border-radius:8px;font-size:13px}
+.panel,dialog{background:var(--paper);border-radius:18px;border:1px solid var(--rule);box-shadow:0 3px 0 #68603908}
+.hud{padding:18px 24px;display:grid;grid-template-columns: minmax(270px,32%) 1fr;gap:30px;align-items:center;margin-bottom:20px}
+#semester{font-weight:bold;font-size:13px;white-space:nowrap;color:var(--green);background:var(--soft);padding:7px 12px;border-radius:8px}
+#bars{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;font-size:14px;font-weight:700}
+.track{height:9px;background:#ebe7de;border-radius:20px;margin-top:8px;overflow:hidden}
+.track span{display:block;height:100%;background:#d6973c;border-radius:inherit;transition:width .35s}
+.mental .track span{background:#d47768}
+.grade .track span{background:#518d82}
+.layout{display:grid;grid-template-columns:1.06fr 2.15fr 1fr;gap:18px;align-items:start}
+aside{padding:19px}
+.room{padding:0;overflow:hidden}
+.room .row{padding:17px 19px}
+.scene{position:relative;overflow:hidden;background:linear-gradient(#e7dbc1 0 80%,#bc8d65 80% 83%,#d1ac86 83%);height:180px;border-block:1px solid #d9c7a8}
+.window{position:absolute;top:18px;left:11%;width:45%;height:88px;background:linear-gradient(#a6cdd3,#fff1c5);border:5px solid #fff9ec;box-shadow:0 4px #af8058,0 5px 0 1px #9a6e50;overflow:hidden}
+.window:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 29%,#fff5c5 0 10%,transparent 11%),radial-gradient(ellipse 58% 65% at 5% 105%,#799772 0 98%,transparent),radial-gradient(ellipse 65% 49% at 86% 105%,#96ae83 0 98%,transparent)}
+.window:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,#fffbef 47% 53%,transparent 53%),linear-gradient(transparent 47%,#fffbef 47% 53%,transparent 53%)}
+.pin{position:absolute;right:12%;top:32px;transform:rotate(6deg);font:700 18px/40px Georgia;text-align:center;background:#fff4ca;color:#915937;width:51px;box-shadow:1px 2px 2px #73421833}
+.pin:before{content:"";position:absolute;top:-5px;left:12px;width:26px;height:10px;background:#bd8366aa}
+.table{position:absolute;bottom:8px;left:7%;right:9%;height:44px;border:solid #966344;border-width:9px 8px 0}
+.table:before{content:"";position:absolute;top:-9px;left:-14px;right:-14px;height:7px;border-radius:4px;background:#aa754d}
+.table span{position:absolute;bottom:41px;font-size:29px;line-height:1}
+.table span:nth-child(2){left:50%;font-size:21px}
+.table span:last-child{right:0;font-size:35px}
+#shelf{display:flex;flex-wrap:wrap;gap:9px;padding:16px;justify-content:center;background:#f6ecda}
+.object{font-size:25px;flex:1 0 42%;background:#fff7e8;border:0;border-bottom:4px solid #c39666;border-radius:7px;padding:5px}
+.object small{font-size:12px;color:#604127}
+.room>small{padding:16px 19px}
+#book{margin:12px 16px;width:calc(100% - 32px);color:var(--green);font-size:14px}
+#bookCount{margin-left:6px}
+.arc{margin-left:auto;flex-shrink:0}
+.note{padding:12px 15px;margin:8px 0 14px;border-left:3px solid #7aa48b;background:#edf3eb;border-radius:4px 10px 10px 4px;font-size:15px}
+.note b{display:block;color:var(--green);margin-bottom:3px}
+.note.missed{background:#faf0df;border-color:#c8954f}
+.note.missed b{color:#865327}
+.resource small{margin:3px 0 6px}
+.resource .find{margin-top:7px;padding-top:7px;border-top:1px solid #c9d9cc;color:#28564d}
+.chainTitle{margin-top:14px;font-size:14px}
+.person{padding:14px 0;border-bottom:1px solid var(--rule);font-size:14px;gap:9px}
+.person>b{margin-left:auto}
+.face{display:grid;place-items:center;flex-shrink:0;background:#f3eddd;width:41px;height:41px;font-size:24px;border-radius:50%}
+.person:nth-child(even) .face{background:#e7eee9}
+aside h3:not(:first-child){margin-top:24px}
+#bag{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#card{padding:clamp(24px,3vw,40px);min-height:425px;outline:none;position:relative}
+#card:before{content:"";position:absolute;top:-1px;right:32px;height:32px;width:20px;background:#cd7859;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.eyebrow{font-weight:800;font-size:14px;color:var(--green);letter-spacing:.035em;margin-bottom:14px}
+.welcome,.student,.saved{text-align:center}
+.letter{margin:2px auto 18px;width:74px;line-height:74px;border-radius:50%;font:46px/74px Georgia;background:#f7ecd4;color:#a45835;transform:rotate(-10deg)}
+p,blockquote{white-space:pre-line;margin:12px 0 18px;line-height:1.8}
+.tip{font-size:14px;color:#635f55;background:#f7f3ea;border-radius:10px;padding:13px 18px;text-align:left}
+blockquote{background:#edf2ea;color:#264239;border-radius:4px 14px 14px 14px;padding:16px 19px;font-size:17px}
+.primary,.choice{display:block;width:100%;padding:13px 18px;margin-top:10px}
+.primary{color:white;background:var(--green);border-color:var(--green);margin-top:20px}
+.primary:hover{background:#174739}
+.choice{text-align:left;line-height:1.5}
+.choice.personal{background:repeating-linear-gradient(#e4f4ee 0 23px,#bddbd5 23px 24px);color:#23304a;border-left:4px solid #568477}
+.choice.personal .trait{display:inline-block;padding:0 7px;margin-right:8px;background:#315d52;color:#fff;font:20px/1.25 Room304Notes,cursive;transform:rotate(-2deg)}
+.choice small{margin-top:4px}
+#card.event,#card.result{padding:23px 28px}
+.event .eyebrow,.result .eyebrow{margin-bottom:7px}
+.event blockquote,.result blockquote{margin:10px 0;padding:12px 16px;line-height:1.6}
+.event .choice{padding:10px 15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid button{margin:0;min-height:94px}
+.deltas{display:flex;flex-wrap:wrap;gap:12px;margin:5px 0 14px;font-weight:bold;font-size:14px}
+.up{color:var(--green)}.loss,#warning{color:var(--clay)}
+.idcard{max-width:316px;background:linear-gradient(120deg,#f0f6ef,#dedfd0);margin:auto;border-radius:15px;border:1px solid #c7d1c0;padding:18px;box-shadow:0 5px 0 #b2b79857;animation:reveal .72s ease-out}
+.idcard p,.idcard h2{margin:3px 0}
+.portrait{display:block;font-size:38px}
+@keyframes reveal{0%{opacity:0;transform:perspective(600px) rotateY(110deg) translateY(-20px)}100%{opacity:1;transform:none}}
+dialog{width:min(460px,92%);max-height:80vh;padding:24px;color:inherit}
+dialog::backdrop{background:#23383366}
+#dialogTitle{margin:0;font-size:22px}
+#close{padding:4px 10px;font-size:14px}
+#detail{margin-top:18px}
+article{padding:15px 0;border-top:1px solid var(--rule)}
+footer{padding:16px 0;color:var(--muted);font-size:13px}
+#reset{font-weight:400;font-size:12px;background:none;color:var(--muted);border:0;text-decoration:underline;padding:7px}
+@media(max-width:970px){.layout{grid-template-columns:1fr 2fr}.people{grid-column:1/-1}#friends{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.hud{gap:14px}#bars{gap:12px}}
+@media(max-width:700px){
+  header{padding:14px 0}h1{font-size:21px}.logo{display:none}#album{font-size:12px;padding:6px 9px}
+  .layout,.hud{grid-template-columns:1fr;gap:12px}.hud{padding:12px 15px;margin-bottom:12px}
+  #bars{font-size:12px}.identity small{display:inline;margin-left:8px}#bars .row{gap:2px}
+  #card,#card.event,#card.result{grid-row:1;min-height:0;padding:24px 18px}.scene{height:165px}.object{flex:1 0 28%}
+  .grid{gap:8px}.grid button{padding:12px}.person{align-items:start}.person .face{width:30px;height:30px;font-size:18px}
+  .room .row{padding:10px 16px}#friends{gap:0 10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="logo" aria-hidden="true">❀</span><h1>304호의 계절들</h1></div>
+    <button id="album">입주자 앨범 <span id="albumCount">0</span></button>
+  </header>
+  <section class="panel hud" aria-label="학생 정보">
+    <div class="identity"><span id="semester"></span><div><b id="name"></b><small id="profile"></small></div></div>
+    <div id="bars"></div>
+  </section>
+  <div class="layout">
+    <aside class="panel room">
+      <div class="row"><h3>304호의 선반</h3><small id="count"></small></div>
+      <div class="scene" aria-hidden="true">
+        <div class="window"></div><div class="pin">304</div>
+        <div class="table"><span>📚</span><span>☕</span><span>🪴</span></div>
+      </div>
+      <button id="book" hidden><span id="bookTitle">현실 지원 수첩</span> <span class="tag" id="bookCount"></span></button>
+      <div id="shelf"></div>
+      <small>이전 입주자가 남긴 물건을 눌러 사연을 읽어 보세요.</small>
+    </aside>
+    <section class="panel" id="card" tabindex="-1" aria-live="polite" aria-label="이야기"></section>
+    <aside class="panel people">
+      <h3>우리의 유대</h3>
+      <div id="friends"></div>
+      <h3>내가 모은 물건</h3>
+      <div id="bag"></div>
+    </aside>
+  </div>
+  <footer><span id="mode"></span><span id="warning" role="status"></span><button id="reset">앨범·방·도감 초기화</button></footer>
+</main>
+<dialog id="popup" aria-labelledby="dialogTitle">
+  <div class="row"><h2 id="dialogTitle"></h2><button id="close">닫기</button></div>
+  <div id="detail"></div>
+</dialog>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

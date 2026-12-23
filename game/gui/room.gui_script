@@ -1,0 +1,226 @@
+local catalog = require("generated.catalog")
+local session = require("app.session")
+local storage = require("app.storage")
+local i18n = require("app.i18n")
+local scene = require("gui.scene")
+
+local vec = vmath.vector3
+local function color(rgb, alpha)
+    return vmath.vector4(math.floor(rgb / 65536) / 255, math.floor(rgb / 256) % 256 / 255,
+        rgb % 256 / 255, alpha or 1)
+end
+local shortcuts = {}
+for i = 1, 6 do shortcuts[hash("option" .. i)] = i end
+
+local function take(self, kind)
+    local pool = self.pool[kind]
+    pool.used = pool.used + 1
+    local n = pool[pool.used]
+    if not n then
+        if kind == "text" then
+            n = gui.new_text_node(vec(0), "")
+            gui.set_pivot(n, gui.PIVOT_W)
+        else
+            n = gui.new_box_node(vec(0), vec(1))
+            gui.set_size_mode(n, gui.SIZE_MODE_MANUAL)
+            if kind == "art" then gui.set_texture(n, "room") end
+        end
+        pool[pool.used] = n
+    end
+    gui.set_enabled(n, true)
+    gui.move_above(n, nil)
+    return n
+end
+
+-- All members of a moving object share one clock, including its lettering.
+local function pose(d, motion, t)
+    local x,y,angle,alpha = d.x,d.y,d.angle,d.alpha
+    local scale = d.kind=="text" and d.h/32 or 1
+    local sx = scale
+    local group = d.group
+    if group=="door" then
+        local width = 1 - .65 * t
+        x, sx = 1210 + (x-1210)*width, sx*width
+    elseif group=="spill" or group=="visitor" then
+        alpha = alpha*t
+    elseif group=="gift" then
+        y,alpha = y+80*(1-t),alpha*t
+    elseif motion and motion.target and group==motion.target.group then
+        local a = math.rad(-16*t)
+        local dx,dy = x-motion.x,y-motion.y
+        x = motion.x + dx*math.cos(a) - dy*math.sin(a) + 38*t
+        y = motion.y + dx*math.sin(a) + dy*math.cos(a) - 96*t
+        angle,alpha = angle-16*t,alpha*(1-t*t)
+    end
+    local n = d.node
+    gui.set_position(n,vec(x,720-y,0))
+    gui.set_rotation(n,vmath.quat_rotation_z(-math.rad(angle)))
+    gui.set_scale(n,vec(sx,scale,1))
+    gui.set_color(n,color(d.tint,alpha))
+end
+
+local function moving(d, motion)
+    if not motion then return false end
+    if motion.kind=="open" then
+        return d.group=="door" or d.group=="spill" or d.group=="visitor"
+    end
+    return d.group==motion.kind
+end
+
+local function render(self)
+    self.targets, self.keys, self.pressed = {}, {}, nil
+    self.enter, self.back, self.forward = nil, nil, nil
+    for _, pool in pairs(self.pool) do pool.used = 0 end
+    local nodes = scene.build(self)
+    for i,d in ipairs(nodes) do
+        local n = take(self,d.kind)
+        d.node = n
+        if d.kind=="text" then
+            gui.set_font(n,d.font)
+            gui.set_text(n,d.text)
+        else
+            if d.sprite then gui.play_flipbook(n,d.sprite) end
+            gui.set_size(n,vec(d.w,d.h,0))
+        end
+        pose(d,self.motion,moving(d,self.motion) and 0 or 1)
+        if d.action and (not self.modalStart or i>=self.modalStart) then
+            local target = {node=n, action=d.action, rev=self.v.rev, group=d.group, x=d.x, y=d.y}
+            table.insert(self.targets,target)
+            if d.action.index then self.keys[d.action.index] = target end
+            if d.hotkey and not self[d.hotkey] then self[d.hotkey] = target end
+            if d.hotkey=="forward" and d.action.kind=="page" then self.enter = target end
+        end
+    end
+    for _, pool in pairs(self.pool) do
+        for i = pool.used + 1, #pool do gui.set_enabled(pool[i], false) end
+    end
+    self.justSaved = false
+    if self.motion and self.motion.kind=="open" and not self.visitor then self.motion = nil end
+end
+
+local function return_list(self)
+    local popup = self.popup
+    self.popup, self.popupPage = popup.parent, popup.parentPage or 1
+end
+
+local details = {province = "districts", service = "service", inspect = "bag"}
+local function activate(self, target)
+    if not target or target.rev ~= self.v.rev then return end
+    self.error = nil
+    local a = target.action
+    if a.kind == "popup" then
+        self.popup, self.popupPage = {kind = a.id, id = a.value, index = 1}, 1
+    elseif details[a.kind] then
+        self.popup = {kind = details[a.kind], index = 1,
+            id = a.id, item = a.item, parent = self.popup, parentPage = self.popupPage}
+        self.popupPage = 1
+    elseif a.kind == "returnList" then return_list(self)
+    elseif a.kind == "toggleLocal" then
+        self.popup.localOnly = not self.popup.localOnly
+        self.popup.index, self.popupPage = 1, 1
+    elseif a.kind == "close" then self.popup = nil
+    elseif a.kind == "entry" then
+        self.popup.index, self.popupPage = a.indexTo, 1
+    elseif a.kind == "page" then
+        if self.popup then self.popupPage = a.indexTo else self.page = a.indexTo end
+    elseif a.kind == "shelf" then self[a.kind] = a.indexTo
+    elseif a.kind == "url" then
+        if not a.id:match("^https://") or not sys.open_url(a.id, {target = "_blank"}) then
+            self.error = self.ui("linkFailed")
+        end
+    else
+        local view, err = session.dispatch(self.session, {rev = target.rev, kind = a.kind,
+            id = a.id, index = a.index, region = a.region})
+        if not view then
+            self.v = session.view(self.session)
+            if err.code ~= "STALE_REV" then self.error = self.ui("failed") end
+        elseif a.kind == "region" then
+            self.v, self.popup, self.popupPage = view, {kind = "nearby", index = 1}, 1
+        else
+            self.v, self.popup = view, nil
+            if a.kind ~= "retry" then self.page = 1 end
+            if a.kind == "start" or a.kind == "reset" then self.shelf = 1 end
+            if view.screen=="event" and (a.kind=="focus" or a.kind=="next") then
+                self.motion = {kind="open", time=0, duration=1.05}
+            elseif view.screen=="saved" and a.kind=="record" then
+                self.justSaved = true
+                self.motion = {kind="gift", time=0, duration=.36}
+            end
+        end
+    end
+    render(self)
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    local meta = storage.load()
+    self.session = assert(session.new(catalog, meta, os.time()))
+    self.v = session.view(self.session)
+    self.pool = {box = {}, text = {}, art = {}}
+    self.page, self.shelf = 1, 1
+    local fonts = {ui=gui.get_font_resource("ui"), pen=gui.get_font_resource("pen")}
+    self.measure = function(s, size, font)
+        return resource.get_text_metrics(fonts[font or "ui"], s).width * size / 32
+    end
+    self.t = function(key, args) return i18n.t(self.v.locale, key, args) end
+    self.ui = function(key, args) return self.t("ui." .. key, args) end
+    render(self)
+end
+
+local function pick(self, action)
+    for i = #self.targets, 1, -1 do
+        local target = self.targets[i]
+        if gui.pick_node(target.node, action.x, action.y) then return target end
+    end
+end
+
+function update(self, dt)
+    local m = self.motion
+    if not m then return end
+    m.time = math.min(1, m.time+dt/m.duration)
+    local t = m.time*m.time*(3-2*m.time)
+    for _,d in ipairs(self.nodes) do
+        if moving(d,m) then pose(d,m,t) end
+    end
+    if m.time==1 then
+        self.motion = nil
+        if m.target then activate(self,m.target) end
+    end
+end
+
+local function select_target(self, target)
+    if not target or self.motion and self.motion.target then return end
+    self.motion = nil
+    if target.group and target.group:match("^note") then
+        -- Finish a door opening before lifting a note, even on early input.
+        for _,d in ipairs(self.nodes) do
+            if d.group=="door" or d.group=="visitor" or d.group=="spill" then pose(d,nil,1) end
+        end
+        self.motion = {kind=target.group, target=target, x=target.x, y=target.y, time=0, duration=.22}
+    else
+        activate(self,target)
+    end
+end
+
+function on_input(self, id, action)
+    if id == hash("click") then
+        if action.pressed then self.pressed = pick(self, action) end
+        if action.released then
+            local target = self.pressed
+            self.pressed = nil
+            if target and target == pick(self, action) then select_target(self, target) end
+        end
+        return true
+    end
+    if not action.pressed then return false end
+    if id == hash("escape") and self.popup then
+        self.error = nil
+        return_list(self)
+        render(self)
+    elseif id == hash("enter") then select_target(self, self.enter)
+    elseif id == hash("prev") then select_target(self, self.back)
+    elseif id == hash("next") then select_target(self, self.forward)
+    elseif shortcuts[id] then select_target(self, self.keys[shortcuts[id]])
+    else return false end
+    return true
+end

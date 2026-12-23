@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SAMPLE — 실제 실시간 API 수집 데이터가 아닌 한국사회보장정보원_중앙부처복지서비스(NationalWelfarelistV001) XML 명세 기반 파이프라인 검증용 표본(fixture)입니다. -->
+<wantedList>
+  <totalCount>15</totalCount>
+  <pageNo>1</pageNo>
+  <numOfRows>100</numOfRows>
+  <resultCode>0</resultCode>
+  <resultMessage>SUCCESS</resultMessage>
+  <servList>
+    <servId>SAMPLE-WLF-0001</servId>
+    <servNm>[샘플] 긴급복지 의료지원</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>위기대응정책과</jurOrgNm>
+    <servDgst>중한 질병이나 부상으로 수술·입원 등 의료비를 감당하기 어려운 위기 가구·청년에게 의료비를 신속 지원하는 제도(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년,중장년,노년</lifeArray>
+    <intrsThemaArray>신체건강,안전·위기</intrsThemaArray>
+    <sprtCycNm>수시</sprtCycNm>
+    <srvPvsnNm>현금지급/감면</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0002</servId>
+    <servNm>[샘플] 청년 국가건강검진 및 감염병·응급의료 지원 안내</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>건강증진과</jurOrgNm>
+    <servDgst>20세 이상 청년(대학생·미취업자 포함)이 출생연도 짝·홀수 기준에 따라 무료로 일반 국가건강검진을 받을 수 있는 제도(샘플 표본)</servDgst>
+    <servDtlLink>https://www.nhis.or.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>신체건강</intrsThemaArray>
+    <sprtCycNm>연 1회(격년)</sprtCycNm>
+    <srvPvsnNm>현물/검진</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0003</servId>
+    <servNm>[샘플] 청년마음건강지원사업 (심리상담 바우처)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>사회서비스사업과</jurOrgNm>
+    <servDgst>우울·불안·번아웃 등 정서적 어려움을 겪는 만 19~34세 청년에게 전문 심리상담 서비스를 바우처로 제공(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>정신건강</intrsThemaArray>
+    <sprtCycNm>회기별</sprtCycNm>
+    <srvPvsnNm>전자바우처</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0004</servId>
+    <servNm>[샘플] 전국민 마음투자 지원사업</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>정신건강관리과</jurOrgNm>
+    <servDgst>대학 상담센터·정신건강복지센터·의료기관에서 심리상담 필요 인정을 받은 국민(대학생 포함)에게 전문 일대일 심리상담 바우처 지원(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청소년,청년,중장년</lifeArray>
+    <intrsThemaArray>정신건강</intrsThemaArray>
+    <sprtCycNm>회기별</sprtCycNm>
+    <srvPvsnNm>전자바우처</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0005</servId>
+    <servNm>[샘플] 주거급여 (청년 분리지급)</servNm>
+    <jurMnofNm>국토교통부</jurMnofNm>
+    <jurOrgNm>주거복지지원과</jurOrgNm>
+    <servDgst>주거급여 수급 가구 내 만 19세 이상 30세 미만 미혼 청년이 학업·구직 등으로 부모와 따로 기숙사·자취방에 거주할 때 청년에게 별도 임차료를 지급(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>주거</intrsThemaArray>
+    <sprtCycNm>월</sprtCycNm>
+    <srvPvsnNm>현금지급</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0006</servId>
+    <servNm>[샘플] 에너지바우처 및 긴급복지 연료비·주거지원</servNm>
+    <jurMnofNm>산업통상자원부 · 보건복지부</jurMnofNm>
+    <jurOrgNm>에너지복지과</jurOrgNm>
+    <servDgst>동절기·하절기 냉난방 전기·도시가스 요금 부담이 큰 취약 가구 및 위기 청년 가구에 에너지 비용을 지원하는 제도(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년,중장년,노년</lifeArray>
+    <intrsThemaArray>주거,생활지원</intrsThemaArray>
+    <sprtCycNm>계절별</sprtCycNm>
+    <srvPvsnNm>전자바우처/감면</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0007</servId>
+    <servNm>[샘플] 기부식품 등 제공사업 (푸드뱅크·푸드마켓)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>사회서비스자원과</jurOrgNm>
+    <servDgst>긴급지원 대상자 및 결식 위기 저소득 1인가구·청년에게 식품과 생필품을 무상 지원하는 지역 먹거리 안전망(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년,중장년,노년</lifeArray>
+    <intrsThemaArray>생활지원</intrsThemaArray>
+    <sprtCycNm>월</sprtCycNm>
+    <srvPvsnNm>현물지급</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0008</servId>
+    <servNm>[샘플] 긴급복지 생계지원</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>위기대응정책과</jurOrgNm>
+    <servDgst>실직·질병·주소득자 위기 등으로 당장 생계와 방값 유지가 곤란해진 가구·독립 청년에 선지원 후심사로 생계비를 신속 지급(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년,중장년,노년</lifeArray>
+    <intrsThemaArray>생활지원,안전·위기</intrsThemaArray>
+    <sprtCycNm>월(단기)</sprtCycNm>
+    <srvPvsnNm>현금지급</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0009</servId>
+    <servNm>[샘플] 햇살론유스 (대학생·청년 서민금융 생활자금)</servNm>
+    <jurMnofNm>금융위원회 · 서민금융진흥원</jurMnofNm>
+    <jurOrgNm>청년금융지원부</jurOrgNm>
+    <servDgst>대학생·미취업 청년이 고금리 카드론이나 불법 사금융에 내몰리지 않도록 학업·주거·의료 등 생활자금을 저금리 보증으로 지원(샘플 표본)</servDgst>
+    <servDtlLink>https://www.kinfa.or.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>서민금융,생활지원</intrsThemaArray>
+    <sprtCycNm>수시</sprtCycNm>
+    <srvPvsnNm>융자/보증</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0010</servId>
+    <servNm>[샘플] 취업 후 상환 학자금대출 (등록금·생활비 대출)</servNm>
+    <jurMnofNm>교육부 · 한국장학재단</jurMnofNm>
+    <jurOrgNm>학자금대출부</jurOrgNm>
+    <servDgst>학부 대학생에게 등록금 및 학기당 생활비(숙식·교재·교통비)를 저금리로 대출하고 취업 후 소득 발생 시점부터 상환을 유예(샘플 표본)</servDgst>
+    <servDtlLink>https://www.kosaf.go.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>교육,서민금융</intrsThemaArray>
+    <sprtCycNm>학기</sprtCycNm>
+    <srvPvsnNm>융자</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0011</servId>
+    <servNm>[샘플] 국가장학금 I·II유형 (대학생 등록금 지원)</servNm>
+    <jurMnofNm>교육부 · 한국장학재단</jurMnofNm>
+    <jurOrgNm>국가장학부</jurOrgNm>
+    <servDgst>국내 대학 재학생·복학생의 학자금 지원구간과 성적 기준에 따라 등록금을 차등 감면·지원하는 대표 국가장학 제도(샘플 표본)</servDgst>
+    <servDtlLink>https://www.kosaf.go.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>교육</intrsThemaArray>
+    <sprtCycNm>학기</sprtCycNm>
+    <srvPvsnNm>감면/현금지급</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0012</servId>
+    <servNm>[샘플] 국가근로장학금 (교내·교외 근로장학)</servNm>
+    <jurMnofNm>교육부 · 한국장학재단</jurMnofNm>
+    <jurOrgNm>취업연계장학부</jurOrgNm>
+    <servDgst>대학생이 도서관·학과사무실·공공기관 등에서 안전하게 근로하며 학업과 생활비를 병행할 수 있도록 시간당 근로장학금을 지급(샘플 표본)</servDgst>
+    <servDtlLink>https://www.kosaf.go.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>교육,일자리</intrsThemaArray>
+    <sprtCycNm>월</sprtCycNm>
+    <srvPvsnNm>현금지급</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0013</servId>
+    <servNm>[샘플] 자립준비청년 자립수당 및 자립정착 지원</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>아동권리보장원</jurOrgNm>
+    <servDgst>아동양육시설·가정위탁 보호종료 후 홀로서기를 시작한 자립준비청년에게 매월 자립수당과 주거·심리 전담 사례관리를 지원(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년</lifeArray>
+    <intrsThemaArray>생활지원,보호·돌봄</intrsThemaArray>
+    <sprtCycNm>월</sprtCycNm>
+    <srvPvsnNm>현금지급/사례관리</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-0014</servId>
+    <servNm>[샘플] 일상돌봄 서비스 (돌봄 필요 청년 · 가족돌봄청년)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>사회서비스사업과</jurOrgNm>
+    <servDgst>질병·부상·고립 등으로 혼자 일상생활이 어려운 청년과 아픈 가족을 돌보는 가족돌봄청년에게 재가 돌봄·식사·병원 동행을 지원(샘플 표본)</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>청년,중장년</lifeArray>
+    <intrsThemaArray>보호·돌봄,신체건강</intrsThemaArray>
+    <sprtCycNm>월</sprtCycNm>
+    <srvPvsnNm>전자바우처</srvPvsnNm>
+  </servList>
+  <servList>
+    <servId>SAMPLE-WLF-9901</servId>
+    <servNm>[샘플·필터제외검증] 기초연금 (만 65세 이상 어르신)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <jurOrgNm>기초연금과</jurOrgNm>
+    <servDgst>만 65세 이상 노인 대상 연금으로 대학생(19~24세) 필터에서 제외되어야 하는 검증용 레코드</servDgst>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+    <lifeArray>노년</lifeArray>
+    <intrsThemaArray>생활지원</intrsThemaArray>
+    <sprtCycNm>월</sprtCycNm>
+    <srvPvsnNm>현금지급</srvPvsnNm>
+  </servList>
+</wantedList>

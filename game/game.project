@@ -1,0 +1,19 @@
+[project]
+title = Room304
+version = 1.0
+
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[input]
+game_binding = /input/game.input_bindingc
+
+[script]
+shared_state = 1
+
+[display]
+width = 1280
+height = 720
+
+[html5]
+scale_mode = downscale_fit

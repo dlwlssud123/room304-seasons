@@ -1,0 +1,17 @@
+# API secrets & local environment (NEVER commit API keys)
+.env
+.env.*
+!.env.example
+
+# Temporary atomic write files & build outputs
+*.tmp.*
+node_modules/
+tools/*.jar
+tools/*.jar.part
+tests/.parity-*.lua
+game/.editor_settings
+__pycache__/
+game/build/
+game/.internal/
+dist/
+build/

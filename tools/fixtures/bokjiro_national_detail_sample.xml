@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SAMPLE — 실제 실시간 API 수집 데이터가 아닌 한국사회보장정보원_중앙부처복지서비스 상세조회(NationalWelfaredetailedV001) XML 명세 기반 검증용 표본(fixture)입니다. -->
+<wantedDtlList>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0001</servId>
+    <servNm>[샘플] 긴급복지 의료지원</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>중한 질병 또는 부상으로 의료비를 감당하기 어려운 위기 사유 발생 저소득 가구 및 독립 거주 청년</tgtrDtlCn>
+    <aplyMtdCn>주소지 시·군·구청, 읍·면·동 행정복지센터 방문 또는 보건복지상담센터(129) 전화 신청(퇴원 전 신청 원칙)</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0002</servId>
+    <servNm>[샘플] 청년 국가건강검진 및 감염병·응급의료 지원 안내</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>만 20세 이상 지역세대원·피부양자·직장가입자 청년(대학생 포함, 출생연도 끝자리 짝·홀수 기준)</tgtrDtlCn>
+    <aplyMtdCn>국민건강보험공단 홈페이지·앱에서 대상자 확인 후 가까운 지정 검진기관 예약 방문</aplyMtdCn>
+    <servDtlLink>https://www.nhis.or.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0003</servId>
+    <servNm>[샘플] 청년마음건강지원사업 (심리상담 바우처)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>정서·심리적 어려움을 겪는 만 19세~34세 청년(자립준비청년·정신건강복지센터 연계 청년 우선)</tgtrDtlCn>
+    <aplyMtdCn>복지로 온라인 신청 또는 주민등록상 거주지 읍·면·동 행정복지센터 방문 신청</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0004</servId>
+    <servNm>[샘플] 전국민 마음투자 지원사업</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>대학 상담센터, 정신건강복지센터, 청소년상담복지센터 등에서 심리상담이 필요하다고 의뢰서를 발급받은 대학생·청년</tgtrDtlCn>
+    <aplyMtdCn>교내 학생상담센터 등에서 의뢰서 발급 후 복지로 온라인 또는 행정복지센터 신청</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0005</servId>
+    <servNm>[샘플] 주거급여 (청년 분리지급)</servNm>
+    <jurMnofNm>국토교통부</jurMnofNm>
+    <tgtrDtlCn>주거급여 수급 가구 내 만 19세 이상 30세 미만 미혼 청년 중 취학·구직 등으로 부모와 시·군을 달리하여 기숙사·자취 거주하는 청년</tgtrDtlCn>
+    <aplyMtdCn>부모 주소지 관할 읍·면·동 행정복지센터 방문 또는 복지로 온라인 신청(임대차계약서·재학증명서 지참)</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0006</servId>
+    <servNm>[샘플] 에너지바우처 및 긴급복지 연료비·주거지원</servNm>
+    <jurMnofNm>산업통상자원부 · 보건복지부</jurMnofNm>
+    <tgtrDtlCn>소득·세대원 기준 충족 취약 가구 또는 동절기 단전·난방 위기에 처한 긴급복지 대상 가구</tgtrDtlCn>
+    <aplyMtdCn>읍·면·동 행정복지센터 방문, 복지로 온라인 신청 또는 보건복지상담센터(129) 위기 상담</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0007</servId>
+    <servNm>[샘플] 기부식품 등 제공사업 (푸드뱅크·푸드마켓)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>긴급지원 대상자, 차상위계층 및 생계 위기로 결식 우려가 있는 지역 주민·청년 1인가구</tgtrDtlCn>
+    <aplyMtdCn>거주지 읍·면·동 행정복지센터 복지담당에게 이용 신청 및 인근 푸드마켓 연계</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0008</servId>
+    <servNm>[샘플] 긴급복지 생계지원</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>주소득자 실직·질병·휴폐업, 단전·월세 체납 등 갑작스러운 위기 사유로 생계유지가 어려운 저소득 가구·독립 청년</tgtrDtlCn>
+    <aplyMtdCn>관할 시·군·구청, 행정복지센터 또는 보건복지상담센터(129)로 즉시 상담·신청(선지원 후조사)</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0009</servId>
+    <servNm>[샘플] 햇살론유스 (대학생·청년 서민금융 생활자금)</servNm>
+    <jurMnofNm>금융위원회 · 서민금융진흥원</jurMnofNm>
+    <tgtrDtlCn>만 19세~34세 대학생·대학원생·학점은행제 학습자·미취업 청년(연소득 기준 충족자)</tgtrDtlCn>
+    <aplyMtdCn>서민금융진흥원 앱('서민금융 잇다')에서 보증 신청 및 금융교육 이수 후 협약 은행 앱 약정</aplyMtdCn>
+    <servDtlLink>https://www.kinfa.or.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0010</servId>
+    <servNm>[샘플] 취업 후 상환 학자금대출 (등록금·생활비 대출)</servNm>
+    <jurMnofNm>교육부 · 한국장학재단</jurMnofNm>
+    <tgtrDtlCn>국내 고등교육기관 학부 재학생·신입생·복학생 중 학자금 지원구간 요건 충족자</tgtrDtlCn>
+    <aplyMtdCn>한국장학재단 홈페이지 또는 모바일 앱에서 학기별 대출 신청 기간 내 온라인 신청</aplyMtdCn>
+    <servDtlLink>https://www.kosaf.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0011</servId>
+    <servNm>[샘플] 국가장학금 I·II유형 (대학생 등록금 지원)</servNm>
+    <jurMnofNm>교육부 · 한국장학재단</jurMnofNm>
+    <tgtrDtlCn>국내 대학 재학생·신입생·편입생·복학생 중 소득구간 및 직전 학기 이수학점·성적 기준 충족자</tgtrDtlCn>
+    <aplyMtdCn>매 학기 개강 전 1·2차 신청 기간에 한국장학재단 홈페이지·모바일 앱에서 신청 및 가구원 동의</aplyMtdCn>
+    <servDtlLink>https://www.kosaf.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0012</servId>
+    <servNm>[샘플] 국가근로장학금 (교내·교외 근로장학)</servNm>
+    <jurMnofNm>교육부 · 한국장학재단</jurMnofNm>
+    <tgtrDtlCn>국내 대학 재학생 중 학자금 지원구간 및 직전 학기 성적 기준(C0 수준 이상) 충족자</tgtrDtlCn>
+    <aplyMtdCn>한국장학재단 홈페이지에서 학기별 신청 후 소속 대학 장학팀의 근로지 배정 절차 참여</aplyMtdCn>
+    <servDtlLink>https://www.kosaf.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0013</servId>
+    <servNm>[샘플] 자립준비청년 자립수당 및 자립정착 지원</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>아동양육시설, 공동생활가정, 가정위탁 등에서 보호종료된 후 5년 이내인 자립준비청년</tgtrDtlCn>
+    <aplyMtdCn>주민등록상 거주지 읍·면·동 행정복지센터, 복지로 또는 시·도 자립지원전담기관 신청</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+  <wantedDtl>
+    <servId>SAMPLE-WLF-0014</servId>
+    <servNm>[샘플] 일상돌봄 서비스 (돌봄 필요 청년 · 가족돌봄청년)</servNm>
+    <jurMnofNm>보건복지부</jurMnofNm>
+    <tgtrDtlCn>질병·부상·고립 등으로 돌봄이 필요한 만 19~64세 청·중장년 및 질병·장애 가족을 돌보는 만 13~39세 가족돌봄청년</tgtrDtlCn>
+    <aplyMtdCn>거주지 읍·면·동 행정복지센터 방문 신청(진단서·돌봄 확인 서류 등 상담 안내)</aplyMtdCn>
+    <servDtlLink>https://www.bokjiro.go.kr</servDtlLink>
+  </wantedDtl>
+</wantedDtlList>

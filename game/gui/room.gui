@@ -1,0 +1,5 @@
+script: "/gui/room.gui_script"
+fonts { name: "ui" font: "/assets/ui.font" }
+fonts { name: "pen" font: "/assets/pen.font" }
+textures { name: "room" texture: "/assets/room.atlas" }
+max_nodes: 512

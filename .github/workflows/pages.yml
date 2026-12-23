@@ -1,0 +1,79 @@
+name: Test, build HTML5 and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Sync Korean Welfare Snapshot"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  DEFOLD_SHA1: 6e41e89fcfe6b560631b4387edbe3740c398f73c # Defold 1.14.2 stable
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install Pandoc (Lua 5.4), Python libs and native libs for bob
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc \
+            libxext6 libxi6 libxrender1 libxtst6 libxrandr2 libx11-6 libgl1 libglu1-mesa libopenal1
+          pip install fonttools pillow
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Regenerate data, fonts and art, then run tests
+        run: |
+          node tools/export_data.mjs
+          python tools/font_check.py
+          python tools/make_room_art.py
+          node tests/export_data.mjs
+          pandoc lua tests/run.lua
+          pandoc lua tests/gui.lua
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Download bob.jar
+        run: curl -fSL -o tools/bob.jar "https://d.defold.com/archive/${DEFOLD_SHA1}/bob/bob.jar"
+
+      - name: Build HTML5 bundle
+        run: java -jar tools/bob.jar --root game --platform wasm-web --bundle-output dist --variant release resolve build bundle
+
+      - name: Locate bundle
+        id: bundle
+        run: echo "dir=$(dirname "$(find dist -name index.html | head -1)")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.bundle.outputs.dir }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
