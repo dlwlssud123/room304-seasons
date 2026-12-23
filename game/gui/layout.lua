@@ -30,15 +30,17 @@ end
 
 local function make_lines(block, width, measure)
     local lines = {}
-    local function append(text, style)
+    local function append(text, style, indent)
         local size = sizes[style]
         local font = style == "memo" and "pen" or "ui"
         local function length(s) return measure(s, size, font) end
-        for _, line in ipairs(layout.wrap(text, width, length)) do
+        for _, line in ipairs(layout.wrap(text, width - (indent or 0), length)) do
             table.insert(lines, {text = line, size = size, font = font, style = style, h = size + 8})
         end
     end
-    append(block.text, block.style)
+    -- Reserve space for a page-local digit before the actual page is known.
+    local record = block.action and block.action.kind == "record"
+    append(block.text, block.style, record and measure("0.  ", sizes.option, "ui"))
     if block.hint and block.hint ~= "" then append(block.hint, "hint") end
     return lines
 end
@@ -59,7 +61,7 @@ function layout.pages(blocks, width, height, measure)
     end
     local page
     local function advance()
-        page = {used = 0}
+        page = {used = 0, records = 0}
         table.insert(pages, page)
     end
     advance()
@@ -67,7 +69,8 @@ function layout.pages(blocks, width, height, measure)
         local pad, lines, total = block.pad, block.lines, block.total
         -- Keep all alternatives together whenever they fit on a fresh page.
         if i == firstChoice and choiceHeight - 10 <= height then total = choiceHeight - 10 end
-        if page.used > 0 and page.used + total > height then advance() end
+        local record = block.action and block.action.kind == "record"
+        if (record and page.records == 6) or (page.used > 0 and page.used + total > height) then advance() end
         local item = {lines = {}, h = pad, y = page.used}
         for _, line in ipairs(lines) do
             if page.used + item.h + line.h > height then
@@ -80,6 +83,11 @@ function layout.pages(blocks, width, height, measure)
             item.h = item.h + line.h
         end
         item.action = block.action
+        if record then
+            page.records = page.records + 1
+            item.action = {kind = "record", id = block.action.id, index = page.records}
+            item.lines[1].text = page.records .. ". " .. item.lines[1].text
+        end
         table.insert(page, item)
         page.used = page.used + item.h + 10
     end

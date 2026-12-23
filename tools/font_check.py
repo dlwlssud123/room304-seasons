@@ -117,10 +117,11 @@ def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
     texts = json.loads((EXPORT / "texts.json").read_text(encoding="utf-8"))
     body, pen, noto = SOURCES.keys()
+    ascii_print = "".join(map(chr, range(32, 127))) + "·—–’‘“”…"
     build("ui", "Room304KR.ttf", "Room304Print", source(body), source(noto), texts,
-          map(chr, range(32, 127)))
+          ascii_print)
     notes = {k: v.replace("{n}", "") for k, v in texts.items() if handwritten(k)}
-    build("pen", "Room304Pen.ttf", "Room304Notes", source(pen), source(body), notes, "0123456789. ")
+    build("pen", "Room304Pen.ttf", "Room304Notes", source(pen), source(body), notes, ascii_print)
 
 
 if __name__ == "__main__":

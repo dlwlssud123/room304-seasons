@@ -10,7 +10,7 @@
   "ui.passStamp": "졸업",
   "ui.dropStamp": "중퇴",
   "ui.emptyShelf": "다음 입주자를 위한 자리",
-  "ui.keys": "숫자로 선택    Enter 진행    좌우로 넘기기    Esc 닫기",
+  "ui.keys": "숫자로 선택    Enter 진행    좌우로 넘기기    Esc 메뉴/닫기",
   "ui.unknown": "이전 기록",
   "ui.room": "304호 선반",
   "ui.empty": "아직 빈 선반이에요. 첫 입주자가 남긴 물건을 다음 사람이 쓸 수 있어요.",
@@ -81,6 +81,7 @@
   "ui.confirm": "선반과 앨범, 교훈 도감, 선택 지역을 모두 지울까요? 이 작업은 되돌릴 수 없어요.",
   "ui.delete": "모두 지우기",
   "ui.retry": "저장 재시도",
+  "ui.conflict": "다른 창에서 기록이 바뀌어 저장을 멈췄어요. 다시 열어 주세요.",
   "ui.readonly": "기록을 읽지 못해 원본을 보호하고 있어요. 이번 기록은 이 창에만 남아요.",
   "ui.failed": "저장하지 못했어요. 이 창에서 기록을 유지합니다.",
   "ui.support": "현실에서 찾는 도움",
@@ -104,5 +105,9 @@
   "ui.source": "자료 출처",
   "ui.link": "공식 안내 열기",
   "ui.linkFailed": "페이지를 열지 못했어요.",
-  "ui.keyboard": "숫자 키로 선택 · Enter 진행 · 좌우로 넘기기 · Esc 닫기"
+  "ui.keyboard": "숫자 키로 선택 · Enter 진행 · 좌우로 넘기기 · Esc 메뉴/닫기",
+  "ui.menu": "일시정지 · 메뉴",
+  "ui.menuButton": "메뉴 · Esc",
+  "ui.language": "언어 전환 · English",
+  "ui.switchTo": "English"
 }

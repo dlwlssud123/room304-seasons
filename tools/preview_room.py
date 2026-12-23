@@ -27,7 +27,7 @@ local v = {locale="ko", screen="welcome", generation=1, stats={}, inventory={}, 
     bond={}, help={}, causes={}, learned={}, missed={}, links={}, changes={}, focusChanges={}}
 local meta = {album={}, learned={}}
 local s = {v=v, session={meta=meta}, page=1, shelf=1, popupPage=1, measure=measure}
-s.t = function(key,args) return i18n.t("ko",key,args) end
+s.t = function(key,args) return i18n.t(v.locale,key,args) end
 s.ui = function(key,args) return s.t("ui."..key,args) end
 local function capture(name, kind, id)
     s.popup = kind and {kind=kind, index=1, id=id} or nil
@@ -114,6 +114,51 @@ meta.album[4]={studentId=v.studentId,generation=4,semester=v.sem,itemId=v.itemId
     causes=v.causes,links={},endingKey=v.endingKey}
 capture("saved")
 capture("withdrawal","album")
+
+-- Representative English views (design/defold_targets/en_*.png)
+v.locale="en"
+s.justSaved, s.page, s.shelf, s.popupPage = false, 1, 1, 1
+v.shelf, meta.album = {}, {}
+v.studentId, v.sem, v.turn, v.generation = nil, 1, 0, 1
+v.stats, v.inventory, v.causes = {}, {}, {}
+v.screen="welcome"
+capture("en_welcome")
+capture("en_menu","menu")
+v.studentId = c.students[1].id
+v.stats = {money=3,mental=6,grade=5}
+v.screen="student"
+capture("en_student")
+for i=1,3 do
+    local student = c.students[i].id
+    local item = c.items[i].id
+    v.shelf[item]={studentId=student,generation=i}
+    meta.album[i]={studentId=student,generation=i,semester=8,itemId=item,causes={},links={},endingKey="ui.ending.graduate"}
+end
+v.screen,v.generation="focus",4
+capture("en_focus")
+v.screen,v.sem,v.turn="event",2,1
+for _,e in ipairs(c.events) do
+    if e.id=="ev_tariq_fever" then
+        visit(e)
+        capture("en_tariq")
+        s.page=2
+        capture("en_trait_2")
+        s.page=1
+    end
+end
+capture("en_ledger","album")
+v.screen,v.endingKey,v.causes="ending","ui.ending.money",{"money"}
+v.stats={money=0,mental=2,grade=7}
+v.inventory={"electric_blanket","repair_kit"}
+capture("en_ending")
+capture("en_provinces","provinces")
+v.region={ctpv=province,sgg=regions.districts(c,province)[1] or "_all"}
+capture("en_nearby","nearby")
+v.screen = "leave"
+v.inventory = {"rice_cooker","umbrella_stand","reading_magnifier","suit_voucher",
+    "earplug_jar","spice_tea_tin","clinic_memo"}
+s.page = 2
+capture("en_leave_2")
 """
 
 

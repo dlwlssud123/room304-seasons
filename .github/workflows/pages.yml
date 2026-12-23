@@ -42,10 +42,13 @@ jobs:
 
       - name: Regenerate data, fonts and art, then run tests
         run: |
+          node tools/fetch_kr_welfare.mjs --verify
+          node tests/fetch_kr_welfare.mjs
           node tools/export_data.mjs
           python tools/font_check.py
           python tools/make_room_art.py
           node tests/export_data.mjs
+          node tests/prototype_storage.mjs
           pandoc lua tests/run.lua
           pandoc lua tests/gui.lua
 
@@ -60,9 +63,32 @@ jobs:
       - name: Build HTML5 bundle
         run: java -jar tools/bob.jar --root game --platform wasm-web --bundle-output dist --variant release resolve build bundle
 
-      - name: Locate bundle
+      - name: Locate bundle and include font notices
         id: bundle
-        run: echo "dir=$(dirname "$(find dist -name index.html | head -1)")" >> "$GITHUB_OUTPUT"
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          from shutil import copyfile
+
+          dist = Path("dist")
+          entries = list(dist.rglob("index.html"))
+          if len(entries) != 1 or not entries[0].is_file():
+              raise SystemExit("Expected exactly one HTML5 entry point under dist")
+          bundle = entries[0].parent
+          if (dist.is_symlink() or entries[0].is_symlink() or
+                  not bundle.resolve().is_relative_to(dist.resolve()) or
+                  "\n" in str(bundle) or "\r" in str(bundle)):
+              raise SystemExit("Invalid HTML5 bundle path")
+          for name in ["CREDITS.md", "assets-src/fonts/OFL.txt", "assets-src/fonts/OFL-gowundodum.txt",
+                       "assets-src/fonts/OFL-nanumpenscript.txt"]:
+              target = bundle / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              copyfile(name, target)
+              if not target.stat().st_size:
+                  raise SystemExit(f"Empty notice: {name}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"dir={bundle.as_posix()}", file=output)
 
       - uses: actions/upload-pages-artifact@v3
         with:

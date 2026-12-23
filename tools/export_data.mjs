@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import reference from "../prototype/engine.js";
+import { welfareLink } from "./fetch_kr_welfare.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = file => readFileSync(join(root, file), "utf8");
@@ -239,11 +240,9 @@ export function welfareData(input, texts) {
   };
   const link = value => {
     if (!value) return "";
-    check(typeof value === "string" && /^https:\/\/[a-z0-9.-]+(?:[/?#]|$)/i.test(value)
+    check(typeof value === "string" && /^https?:\/\/[a-z0-9.-]+(?:[/?#]|$)/i.test(value)
       && !/[\s\\]|serviceKey=|apiKeyNm=/i.test(value), "welfare.link", "unsafe URL");
-    const url = new URL(value);
-    check(!url.username && !url.password, "welfare.link", "credentials");
-    return url.href;
+    return welfareLink(value);
   };
   function services(rows, key, category) {
     return array(rows, key).map((row, i) => {
@@ -306,10 +305,13 @@ export function welfareData(input, texts) {
     const names = [...directory.get(merged)];
     data.areas = {};
     for (const [name, area, urban] of [["광주광역시", "광주권", true], ["전라남도", "전남권", false]]) {
-      if (directory.has(name)) continue;
+      const districts = new Set(directory.get(name));
+      for (const district of names) {
+        if (district.endsWith("구") === urban) districts.add(district);
+      }
       data.areas[name] = {
         ctpv: merged, label: display("area." + name, area + " · " + merged),
-        sggs: names.filter(s => s.endsWith("구") === urban)
+        sggs: [...districts]
       };
     }
   }
@@ -364,7 +366,7 @@ function main() {
     string(value, key);
     check(Object.hasOwn(ko, key) && tokens(value) === tokens(ko[key]), "en", key);
   }
-  catalog.english = keys.every(k => en[k]) && process.argv.includes("--verified-english");
+  catalog.english = keys.every(k => en[k]);
   const texts = { ...ko, ...Object.fromEntries(Object.entries(en).map(([k,v]) => ["en." + k, v])) };
   const files = { "ko.lua": "return " + lua(ko) + "\n", "en.lua": "return " + lua(en) + "\n" };
   catalog.provinces = [...provinces];

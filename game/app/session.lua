@@ -80,8 +80,11 @@ function session.dispatch(s, cmd)
     elseif kind == "retry" then
         save(s)
     elseif kind == "reset" and (screen == "welcome" or screen == "saved") then
-        local fresh, err = storage.reset(cmd.id == "confirm")
-        if not fresh then return nil, err end
+        local fresh, err = storage.reset(cmd.id == "confirm", s.meta.locale, s.meta)
+        if not fresh then
+            if err.code == "SAVE_CONFLICT" then s.warning = err end
+            return nil, err
+        end
         s.meta, s.screen, s.run, s.warning = archive.bind(fresh, s.catalog), "welcome", nil, nil
     elseif kind == "start" and (screen == "welcome" or screen == "saved") then
         local run, err = engine.new(s.catalog, s.rng, s.meta.shelf)

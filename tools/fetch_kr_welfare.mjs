@@ -5,14 +5,14 @@
  * 연동 소스:
  *   1. [필수] 한국사회보장정보원_중앙부처복지서비스 (data.go.kr B554287 XML)
  *   2. [필수] 한국사회보장정보원_민간복지서비스정보 (data.go.kr odcloud 15116392/v1 JSON)
- *   3. [보강] 한국사회보장정보원_지자체복지서비스 (data.go.kr B554287 XML — 면접정장 등 지자체 특화 소량 조회)
+ *   3. [필수] 한국사회보장정보원_지자체복지서비스 (data.go.kr B554287 XML — 청년 전수 및 키워드 보강)
  *   4. [선택] 국무조정실·한국고용정보원 온통청년 청년정책 (youthcenter.go.kr JSON — 키 설정 시 자동 합류, 미설정 시 경고 후 생략)
  *   5. [선택] 한국장학재단 학자금지원정보 (KOSAF_API_URL 설정 시 보강)
  *
  * 보안·안전 원칙:
  *   - 인증키는 환경변수 또는 Room304/.env 에서만 읽으며, 에러 메시지·로그·출력 파일 어디에도 키나 쿼리스트링을 출력하지 않습니다.
- *   - 실패 시 기존 출력 파일을 절대 덮어쓰지 않고 종료 코드 1로 중단합니다.
- *   - 중앙부처 API 호출 수는 개발계정 일일 한도(100건/일) 내인 최대 40건으로 하드 제한합니다.
+ *   - --dry-run은 픽스처만 검증하고 --verify는 기존 실데이터 파일만 검사합니다.
+ *   - 중앙부처 API 호출 수는 개발계정 일일 한도(100건/일) 내인 최대 22건으로 제한합니다.
  */
 
 import fs from "node:fs";
@@ -26,8 +26,32 @@ const FIXTURE_DIR = path.join(__dirname, "fixtures");
 const OUT_PROTO_JS = path.join(ROOM_ROOT, "prototype", "welfare_kr.js");
 const OUT_GEN_JSON = path.join(ROOM_ROOT, "generated", "welfare_kr.json");
 
-const args = new Set(process.argv.slice(2));
-const IS_DRY_RUN = args.has("--dry-run");
+const OUTPUTS = { json: OUT_GEN_JSON, js: OUT_PROTO_JS };
+const MIN_REGIONAL_RATIO = 0.7;
+
+// Only messages composed from local labels and counts may reach CI logs.
+class CollectionError extends Error {}
+
+const DATA_HOSTS = new Set(["apis.data.go.kr", "api.odcloud.kr"]);
+const SEARCH_URL = "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52005M.do";
+const WELFARE_DOMAINS = [
+  "bokjiro.go.kr", "kosaf.go.kr", "data.go.kr", "youthcenter.go.kr",
+  "kohi.or.kr", "klac.or.kr", "ccrs.or.kr", "kinfa.or.kr", "nhis.or.kr", "e-gen.or.kr"
+];
+
+// Shared by the collector and the Lua exporter, including older snapshots.
+export function welfareLink(value) {
+  if (typeof value !== "string" || !/^https:\/\/[a-z0-9.-]+(?:[/?#]|$)/i.test(value)
+      || /[\s\\\x00-\x1f\x7f]/.test(value)) return SEARCH_URL;
+  try {
+    const url = new URL(value);
+    if (!WELFARE_DOMAINS.some(domain => url.hostname === domain || url.hostname.endsWith("." + domain))
+        || /serviceKey=|apiKeyNm=/i.test(decodeURIComponent(value))) return SEARCH_URL;
+    return url.href;
+  } catch {
+    return SEARCH_URL;
+  }
+}
 
 const MAX_CENTRAL_CALLS = 22; // 중앙부처 100건/일 개발계정 한도 보호 (목록 5회 + 핵심 상세 최대 16회)
 const CENTRAL_DELAY_MS = 180; // apis.data.go.kr 초당 버스트 429 방지
@@ -226,23 +250,32 @@ function formatServiceKeyForQuery(rawKey) {
   return /%[0-9A-Fa-f]{2}/.test(rawKey) ? rawKey : encodeURIComponent(rawKey);
 }
 
-// URL의 쿼리스트링(인증키 포함)을 에러 로그에 절대 노출하지 않는 안전한 HTTP 호출
-async function fetchTextSafe(url, label) {
-  const safeEndpoint = url.split("?")[0];
-  let res;
+export function apiEndpoint(value, dataOnly = false) {
+  const invalid = new CollectionError("허용되지 않은 API 주소입니다. HTTPS 호스트와 KOSAF_API_URL 설정을 확인하세요.");
+  let url;
+  try { url = new URL(value); } catch { throw invalid; }
+  if (url.protocol !== "https:" || url.port || url.username || url.password || url.hash) throw invalid;
+  if (DATA_HOSTS.has(url.hostname)) return url;
+  if (!dataOnly && (url.href === PRIVATE_OAS_URL ||
+      (url.hostname === "www.youthcenter.go.kr" && url.pathname === "/go/ythip/getPlcy"))) return url;
+  throw invalid;
+}
+
+export async function fetchTextSafe(value, label) {
+  const url = apiEndpoint(value);
   try {
-    res = await fetch(url, {
+    const res = await fetch(url, {
       method: "GET",
+      redirect: "error",
       headers: { "Accept": "application/json, application/xml, text/xml, */*" },
       signal: AbortSignal.timeout(HTTP_TIMEOUT_MS)
     });
+    if (!res.ok) throw new CollectionError("[" + label + "] HTTP " + res.status);
+    return await res.text();
   } catch (err) {
-    throw new Error(`[${label}] 네트워크 요청 실패 (${safeEndpoint}): ${err.message}`);
+    if (err instanceof CollectionError) throw err;
+    throw new CollectionError("[" + label + "] 네트워크 요청 또는 응답 읽기 실패");
   }
-  if (!res.ok) {
-    throw new Error(`[${label}] HTTP ${res.status} (${safeEndpoint})`);
-  }
-  return await res.text();
 }
 
 function isEligibleForCollegeYouth(record) {
@@ -354,7 +387,7 @@ function normalizeYouthCenterItems(jsonPayload) {
     jsonPayload?.empsInfo ||
     [];
   if (!Array.isArray(list)) {
-    throw new Error("[온통청년] youthPolicyList 배열을 찾을 수 없습니다.");
+    throw new CollectionError("[온통청년] youthPolicyList 배열을 찾을 수 없습니다.");
   }
 
   return list.map(item => {
@@ -410,11 +443,11 @@ function normalizeYouthCenterItems(jsonPayload) {
 function parseBokjiroListXml(xml, sourceLabel = "복지로(중앙부처)", isLocal = false) {
   const errCode = extractXmlTag(xml, "returnReasonCode") || extractXmlTag(xml, "errMsg");
   if (errCode && !/<servList>/i.test(xml)) {
-    throw new Error(`[${sourceLabel} XML] 게이트웨이 오류 코드: ${errCode}`);
+    throw new CollectionError(`[${sourceLabel} XML] 게이트웨이 오류`);
   }
   const resultCode = extractXmlTag(xml, "resultCode");
   if (resultCode && resultCode !== "0" && resultCode !== "00" && !/<servList>/i.test(xml)) {
-    throw new Error(`[${sourceLabel} XML] 응답 오류 코드 ${resultCode}: ${extractXmlTag(xml, "resultMessage")}`);
+    throw new CollectionError(`[${sourceLabel} XML] 응답 오류`);
   }
 
   const blocks = [
@@ -474,6 +507,24 @@ function parseBokjiroListXml(xml, sourceLabel = "복지로(중앙부처)", isLoc
       dept: extractXmlTag(b, "bizChrDeptNm")
     };
   }).filter(r => r.rawId && r.title);
+}
+
+// Every requested slot must yield a usable, distinct service before advancing.
+export function readRegionalPage(xml, page, byId, expectedTotal) {
+  const total = Number(extractXmlTag(xml, "totalCount"));
+  const pageNo = extractXmlTag(xml, "pageNo");
+  const code = extractXmlTag(xml, "resultCode");
+  const invalid = new CollectionError(`[지역별] ${page}쪽 응답 또는 총건수가 불완전합니다.`);
+  if (!Number.isSafeInteger(total) || total <= 0 || (expectedTotal !== undefined && total !== expectedTotal)
+      || (pageNo && Number(pageNo) !== page) || (code && !/^0+$/.test(code))
+      || extractXmlTag(xml, "errMsg") || extractXmlTag(xml, "returnReasonCode")) throw invalid;
+  const rows = parseBokjiroListXml(xml, "복지로(지자체)", true);
+  if (rows.length !== Math.min(100, total - byId.size) || !rows.length) throw invalid;
+  for (const row of rows) {
+    if (!row.rawTitle || !row.ctpv || byId.has(row.id)) throw invalid;
+    byId.set(row.id, row);
+  }
+  return total;
 }
 
 function applyBokjiroDetailXml(record, detailXml) {
@@ -552,7 +603,7 @@ function normalizePrivateWelfareItems(rows) {
     const themes = cleanText(row["관심주제"]);
 
     const extractedUrl = extractUrlFromText(applyRaw) || extractUrlFromText(etcRaw);
-    const link = extractedUrl || "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52005M.do";
+    const link = extractedUrl || SEARCH_URL;
 
     let period = "기관별 공고 확인";
     if (endDate && !endDate.startsWith("2099") && !endDate.startsWith("9999")) {
@@ -592,7 +643,7 @@ async function resolveLatestPrivateEndpointPath() {
     const oas = JSON.parse(raw);
     const candidates = Object.entries(oas?.paths || {})
       .map(([p, meta]) => ({ path: p, summary: meta?.get?.summary || "" }))
-      .filter(x => x.path.includes("/15116392/"));
+      .filter(x => /^\/15116392\/v1\/uddi:[a-f0-9-]+$/i.test(x.path));
     if (candidates.length > 0) {
       candidates.sort((a, b) => a.summary.localeCompare(b.summary));
       return candidates.at(-1).path;
@@ -642,6 +693,8 @@ async function collectFromFixtures() {
 }
 
 async function collectFromLiveApis({ youthKey, dataGoKrKey, kosafUrl }) {
+  // Reject a misconfigured optional source before consuming any API quota.
+  const kosaf = kosafUrl ? apiEndpoint(kosafUrl, true) : null;
   let centralCalls = 0;
   let privateCalls = 0;
   let localCalls = 0;
@@ -712,6 +765,7 @@ async function collectFromLiveApis({ youthKey, dataGoKrKey, kosafUrl }) {
 
   // 3-b. 지역별 복지: 지자체복지서비스 청년(lifeArray=004) 전수 수집 (페이지당 최대 100건, 약 13회)
   const regionalById = new Map();
+  let regionalTotal;
   for (let page = 1; page <= 30; page++) {
     const qs = new URLSearchParams({
       pageNo: String(page),
@@ -724,12 +778,11 @@ async function collectFromLiveApis({ youthKey, dataGoKrKey, kosafUrl }) {
       `?serviceKey=${svcKeyParam}&${qs.toString()}`;
     const xml = await fetchTextSafe(url, `지자체복지:전수:p${page}`);
     localCalls++;
-    const rows = parseBokjiroListXml(xml, "복지로(지자체)", true);
-    for (const item of rows) regionalById.set(item.id, item);
-    const total = Number(extractXmlTag(xml, "totalCount") || 0);
-    if (rows.length < 100 || (total && regionalById.size >= total)) break;
-    await new Promise(r => setTimeout(r, CENTRAL_DELAY_MS));
+    regionalTotal = readRegionalPage(xml, page, regionalById, regionalTotal);
+    if (regionalById.size === regionalTotal) break;
+    await sleep(CENTRAL_DELAY_MS);
   }
+  if (regionalById.size !== regionalTotal) throw new CollectionError("[지역별] 페이지 한도 내 전수 수집 미완료");
   console.log(`[지역별] 지자체 청년 복지 ${regionalById.size}건 수집`);
 
   // 4. 온통청년 청년정책 (선택: YOUTHCENTER_API_KEY가 있을 때만 호출)
@@ -780,13 +833,13 @@ async function collectFromLiveApis({ youthKey, dataGoKrKey, kosafUrl }) {
       `https://apis.data.go.kr/B554287/NationalWelfareInformationsV001/NationalWelfaredetailedV001` +
       `?serviceKey=${svcKeyParam}&callTp=D&servId=${encodeURIComponent(rec.rawId)}`;
     try {
-      const detailXml = await fetchTextSafe(url, `중앙부처복지:상세:${rec.rawId}`);
+      const detailXml = await fetchTextSafe(url, "중앙부처복지:상세");
       centralCalls++;
       applyBokjiroDetailXml(rec, detailXml);
     } catch (err) {
-      if (String(err.message).includes("HTTP 429")) {
+      if (err instanceof CollectionError && err.message.endsWith("HTTP 429")) {
         detailSkipped429++;
-        console.warn(`[fetch_kr_welfare] 경고: 상세조회 HTTP 429 한도 도달(${rec.rawId}) — 목록 요약·링크 메타데이터로 유지합니다.`);
+        console.warn("[fetch_kr_welfare] 경고: 상세조회 HTTP 429 한도 도달 — 목록 요약·링크 메타데이터로 유지합니다.");
         break;
       }
       throw err;
@@ -795,10 +848,12 @@ async function collectFromLiveApis({ youthKey, dataGoKrKey, kosafUrl }) {
 
   // 6. (선택) 한국장학재단 학자금지원정보 URL이 지정된 경우 보강
   const kosafItems = [];
-  if (kosafUrl) {
-    const sep = kosafUrl.includes("?") ? "&" : "?";
-    const url = `${kosafUrl}${sep}serviceKey=${svcKeyParam}&page=1&perPage=100&returnType=JSON`;
-    const raw = await fetchTextSafe(url, "한국장학재단");
+  if (kosaf) {
+    kosaf.searchParams.set("serviceKey", decodeURIComponent(svcKeyParam));
+    kosaf.searchParams.set("page", "1");
+    kosaf.searchParams.set("perPage", "100");
+    kosaf.searchParams.set("returnType", "JSON");
+    const raw = await fetchTextSafe(kosaf, "한국장학재단");
     kosafCalls++;
     const parsed = JSON.parse(raw);
     for (const [idx, row] of (parsed?.data || []).entries()) {
@@ -902,7 +957,7 @@ function buildNormalizedCatalog(collected, isSample) {
   ];
   const pool = allItems.filter(isEligibleForCollegeYouth);
   if (pool.length === 0) {
-    throw new Error("필터링 후 남은 청년·대학생 복지 데이터가 0건입니다. 기존 파일을 보존합니다.");
+    throw new CollectionError("필터링 후 남은 청년·대학생 복지 데이터가 0건입니다.");
   }
 
   const categories = {};
@@ -925,11 +980,11 @@ function buildNormalizedCatalog(collected, isSample) {
       summary: rec.summary,
       target: rec.target,
       howToApply: rec.howToApply,
-      link: rec.link,
+      link: welfareLink(rec.link),
       period: rec.period
     }));
     if (picked.length < MIN_PER_CATEGORY) {
-      throw new Error(`[카테고리 부족] ${catId}: ${picked.length}건 (최소 ${MIN_PER_CATEGORY}건 필요)`);
+      throw new CollectionError(`[카테고리 부족] ${catId}: ${picked.length}건 (최소 ${MIN_PER_CATEGORY}건 필요)`);
     }
     categories[catId] = picked;
   }
@@ -953,7 +1008,7 @@ function buildNormalizedCatalog(collected, isSample) {
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push({ rec, ...best });
   }
-  const local = {};
+  const local = Object.create(null);
   for (const [key, list] of buckets) {
     const [ctpv, sgg] = key.split("\u0000");
     list.sort((a, b) => b.score - a.score || a.rec.id.localeCompare(b.rec.id));
@@ -968,13 +1023,13 @@ function buildNormalizedCatalog(collected, isSample) {
         summary: truncateSentence(rec.summary || "", 120),
         target: rec.target,
         howToApply: rec.howToApply,
-        link: rec.link,
+        link: welfareLink(rec.link),
         category: catId,
         dept: rec.dept || ""
       });
       if (picked.length >= PER_REGION_TOTAL) break;
     }
-    (local[ctpv] ||= {})[sgg] = picked;
+    (local[ctpv] ||= Object.create(null))[sgg] = picked;
   }
   console.log(`[지역별] 원본 ${(collected.regionalItems||[]).length} → 대학생 적합 ${regionalPool.length} → 카테고리 매칭 ${[...buckets.values()].reduce((n,l)=>n+l.length,0)}`);
   const regions = Object.keys(local).sort((a, b) => a.localeCompare(b, "ko")).map(ctpv => ({
@@ -1028,85 +1083,154 @@ function buildNormalizedCatalog(collected, isSample) {
   };
 }
 
-function writeOutputsAtomically(payload, isSample) {
-  fs.mkdirSync(path.dirname(OUT_PROTO_JS), { recursive: true });
-  fs.mkdirSync(path.dirname(OUT_GEN_JSON), { recursive: true });
+function regionalCounts(payload) {
+  const provinces = Object.values(payload.local ?? {});
+  let services = 0;
+  for (const group of provinces) {
+    const lists = Object.values(group);
+    if (!lists.length || lists.some(list => !Array.isArray(list) || !list.length || list.some(row => !row?.id))) {
+      throw new CollectionError("[지역별] 비어 있거나 손상된 사업 목록입니다.");
+    }
+    for (const list of lists) services += list.length;
+  }
+  return { provinces: provinces.length, services };
+}
 
-  const jsonText = JSON.stringify(payload, null, 2) + "\n";
-  const banner = isSample
-    ? "// SAMPLE — 실제 API 수집 전 (Room304/tools/fixtures 기반 --dry-run 생성본)\n" +
-      "// 실제 API 키 발급 후 `node Room304/tools/fetch_kr_welfare.mjs` 실행 시 실데이터로 교체됩니다.\n"
-    : `// 한국 복지 공공데이터 실수집 스냅샷 (fetchedAt: ${payload.fetchedAt})\n` +
-      `// 출처: 한국사회보장정보원(복지로) · 공공데이터포털(data.go.kr) — 자동 생성 파일이므로 직접 편집하지 마세요.\n`;
+export function validateLive(payload, previous) {
+  if (payload.isSample !== false || !Number.isFinite(Date.parse(payload.fetchedAt)) ||
+      /sample|예시|샘플/i.test(payload.fetchedAt)) {
+    throw new CollectionError("배포에는 수집일이 있는 실데이터가 필요합니다.");
+  }
+  const names = Object.keys(CATEGORY_RULES);
+  if (Object.keys(payload.categories ?? {}).length !== names.length ||
+      names.some(k => !Array.isArray(payload.categories[k]) || payload.categories[k].length < MIN_PER_CATEGORY)) {
+    throw new CollectionError("필수 복지 분류 또는 항목이 부족합니다.");
+  }
+  const current = regionalCounts(payload);
+  if (!current.services || !Array.isArray(payload.regions) || payload.regions.length !== current.provinces ||
+      new Set(payload.regions.map(r => r.ctpv)).size !== current.provinces ||
+      payload.regions.some(r => !Object.hasOwn(payload.local, r.ctpv))) {
+    throw new CollectionError("[지역별] 지역 자료가 비었거나 시도 목록과 일치하지 않습니다.");
+  }
+  if (previous && !previous.isSample) {
+    const before = regionalCounts(previous);
+    if (current.services < before.services * MIN_REGIONAL_RATIO ||
+        current.provinces < before.provinces * MIN_REGIONAL_RATIO) {
+      throw new CollectionError(`[지역별] 직전 대비 ${MIN_REGIONAL_RATIO * 100}% 미만 ` +
+        `(사업 ${before.services} → ${current.services}, 시도 ${before.provinces} → ${current.provinces})`);
+    }
+  }
+}
 
-  const jsText =
-    banner +
+function checkSecrets(text, secrets) {
+  if (/serviceKey=|apiKeyNm=/i.test(text)) throw new CollectionError("출력에 인증 매개변수가 포함되어 있습니다.");
+  for (const key of secrets) {
+    if (!key || key === "...") continue;
+    const decoded = decodeURIComponent(formatServiceKeyForQuery(key));
+    const forms = [key, decoded, encodeURIComponent(key), encodeURIComponent(decoded),
+      new URLSearchParams({ k: key }).toString().slice(2)];
+    if (forms.some(value => text.includes(value))) {
+      throw new CollectionError("출력에 인증 정보가 포함되어 있습니다. 파일 생성을 중단합니다.");
+    }
+  }
+}
+
+function prototypeScript(payload) {
+  const banner = `// 한국 복지 공공데이터 실수집 스냅샷 (fetchedAt: ${payload.fetchedAt})\n` +
+    "// 출처: 한국사회보장정보원(복지로) · 공공데이터포털(data.go.kr) — 자동 생성 파일이므로 직접 편집하지 마세요.\n";
+  return banner +
     "(function (root) {\n" +
     "  root.WELFARE_KR = " + JSON.stringify(payload, null, 2).replace(/\n/g, "\n  ") + ";\n" +
     "})(typeof window !== \"undefined\" ? window : globalThis);\n";
+}
 
-  const tmpJson = `${OUT_GEN_JSON}.tmp.${process.pid}`;
-  const tmpJs = `${OUT_PROTO_JS}.tmp.${process.pid}`;
+export function verifySnapshot(files = OUTPUTS) {
+  const text = fs.readFileSync(files.json, "utf8");
+  const payload = JSON.parse(text);
+  validateLive(payload);
+  checkSecrets(text, []);
+  if (fs.readFileSync(files.js, "utf8").replace(/\r\n/g, "\n") !== prototypeScript(payload)) {
+    throw new CollectionError("복지 JSON과 JS 전체 내용이 일치하지 않습니다.");
+  }
+}
+
+export function publishSnapshot(payload, secrets, files = OUTPUTS) {
+  const previous = fs.existsSync(files.json) ? fs.readFileSync(files.json) : null;
+  validateLive(payload, previous && JSON.parse(previous.toString("utf8")));
+  const jsonText = JSON.stringify(payload, null, 2) + "\n";
+  checkSecrets(jsonText, secrets);
+  const jsText = prototypeScript(payload);
+  const tmpJson = `${files.json}.tmp.${process.pid}`;
+  const tmpJs = `${files.js}.tmp.${process.pid}`;
+  fs.mkdirSync(path.dirname(files.json), { recursive: true });
+  fs.mkdirSync(path.dirname(files.js), { recursive: true });
   try {
     fs.writeFileSync(tmpJson, jsonText, "utf8");
     fs.writeFileSync(tmpJs, jsText, "utf8");
-    fs.renameSync(tmpJson, OUT_GEN_JSON);
-    fs.renameSync(tmpJs, OUT_PROTO_JS);
-  } catch (err) {
-    for (const f of [tmpJson, tmpJs]) {
-      if (fs.existsSync(f)) fs.unlinkSync(f);
+    fs.renameSync(tmpJson, files.json);
+    try {
+      fs.renameSync(tmpJs, files.js);
+    } catch (err) {
+      // The second rename failed. Restore the original JSON bytes, including its line endings.
+      if (previous) {
+        fs.writeFileSync(tmpJson, previous);
+        fs.renameSync(tmpJson, files.json);
+      } else {
+        fs.unlinkSync(files.json);
+      }
+      throw err;
     }
-    throw err;
+  } finally {
+    for (const f of [tmpJson, tmpJs]) fs.rmSync(f, { force: true });
   }
 }
 
 async function main() {
-  loadDotEnv(path.join(ROOM_ROOT, ".env"));
-
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && !["--dry-run", "--verify"].includes(args[0]))) {
+    throw new CollectionError("사용법: node tools/fetch_kr_welfare.mjs [--dry-run | --verify]");
+  }
+  if (args[0] === "--verify") {
+    verifySnapshot();
+    console.log("Live welfare snapshot OK");
+    return;
+  }
+  const sample = args[0] === "--dry-run";
   let collected;
-  if (IS_DRY_RUN) {
+  const secrets = [];
+  if (sample) {
     collected = await collectFromFixtures();
   } else {
+    loadDotEnv(path.join(ROOM_ROOT, ".env"));
     const dataGoKrKey = (process.env.DATA_GO_KR_API_KEY || "").trim();
     const youthKey = (process.env.YOUTHCENTER_API_KEY || "").trim();
     const kosafUrl = (process.env.KOSAF_API_URL || "").trim();
-
     if (!dataGoKrKey || dataGoKrKey === "...") {
-      console.error(
-        "[fetch_kr_welfare] 필수 API 인증키(DATA_GO_KR_API_KEY)가 설정되지 않았습니다.\n" +
-        "  - 로컬 실행: Room304/.env 파일에 DATA_GO_KR_API_KEY를 설정한 뒤 다시 실행하세요.\n" +
-        "  - 샘플 검증: 키 없이 테스트하려면 --dry-run 플래그를 사용하세요.\n" +
-        "  - 기존 출력 파일은 변경되지 않았습니다."
-      );
-      process.exit(1);
+      throw new CollectionError("DATA_GO_KR_API_KEY를 설정하거나 --dry-run으로 표본을 검증하세요.");
     }
+    secrets.push(dataGoKrKey, youthKey);
     collected = await collectFromLiveApis({
-      youthKey: youthKey === "..." ? "" : youthKey,
-      dataGoKrKey,
-      kosafUrl
+      youthKey: youthKey === "..." ? "" : youthKey, dataGoKrKey, kosafUrl
     });
   }
 
-  const catalog = buildNormalizedCatalog(collected, IS_DRY_RUN);
-  writeOutputsAtomically(catalog, IS_DRY_RUN);
-
-  const counts = Object.fromEntries(
-    Object.entries(catalog.categories).map(([k, arr]) => [k, arr.length])
-  );
+  const catalog = buildNormalizedCatalog(collected, sample);
+  if (!sample) publishSnapshot(catalog, secrets);
   console.log(JSON.stringify({
-    mode: IS_DRY_RUN ? "dry-run (SAMPLE)" : "live",
+    mode: sample ? "dry-run (SAMPLE)" : "live",
     fetchedAt: catalog.fetchedAt,
     rawTotals: collected.rawTotals,
     apiCalls: collected.apiCalls,
-    categoryCounts: counts,
-    outputs: [
-      path.relative(ROOM_ROOT, OUT_PROTO_JS).replace(/\\/g, "/"),
-      path.relative(ROOM_ROOT, OUT_GEN_JSON).replace(/\\/g, "/")
-    ]
+    categoryCounts: Object.fromEntries(Object.entries(catalog.categories).map(([k, arr]) => [k, arr.length])),
+    outputs: sample ? [] : Object.values(OUTPUTS).map(f => path.relative(ROOM_ROOT, f).replace(/\\/g, "/"))
   }, null, 2));
 }
 
-main().catch(err => {
-  console.error(`[fetch_kr_welfare] 수집 실패 (기존 출력 파일 보존됨): ${err.message}`);
-  process.exit(1);
-});
+if (path.resolve(process.argv[1] ?? "") === __filename) {
+  main().catch(err => {
+    // Parser, network and filesystem exceptions can embed raw responses or URLs.
+    const message = err instanceof CollectionError ? err.message : "응답 형식 또는 파일 읽기·쓰기 상태를 확인하세요.";
+    console.error(`[fetch_kr_welfare] 실패: ${message}`);
+    process.exitCode = 1;
+  });
+}

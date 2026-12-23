@@ -13,6 +13,16 @@ end
 
 local cause_category = {money = "emergency_finance", mental = "mental_crisis", grade = "academic_scholarship"}
 local search_url = "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52005M.do"
+local welfare_en_note = "Korean public welfare programs (official info in Korean)"
+local province_en = {
+    ["서울특별시"] = "Seoul", ["부산광역시"] = "Busan", ["대구광역시"] = "Daegu",
+    ["인천광역시"] = "Incheon", ["광주광역시"] = "Gwangju", ["대전광역시"] = "Daejeon",
+    ["울산광역시"] = "Ulsan", ["세종특별자치시"] = "Sejong", ["경기도"] = "Gyeonggi",
+    ["강원특별자치도"] = "Gangwon", ["충청북도"] = "Chungbuk", ["충청남도"] = "Chungnam",
+    ["전북특별자치도"] = "Jeonbuk", ["전라남도"] = "Jeonnam", ["경상북도"] = "Gyeongbuk",
+    ["경상남도"] = "Gyeongnam", ["제주특별자치도"] = "Jeju",
+    ["전남광주통합특별시"] = "Jeonnam-Gwangju"
+}
 
 local function priorities(v)
     local result = {}
@@ -93,9 +103,14 @@ function cards.build(v, meta, popup)
         end
     end
 
+    local function province_label(name)
+        local ko_label = regions.label(catalog.welfare, name)
+        local en_name = v.locale == "en" and province_en[name]
+        return en_name and (en_name .. " " .. ko_label) or ko_label
+    end
     local function location()
         if not regions.valid(catalog, v.region) then return nil end
-        return regions.label(catalog.welfare, v.region.ctpv) .. " " ..
+        return province_label(v.region.ctpv) .. " " ..
             (v.region.sgg == "_all" and ui("common") or v.region.sgg)
     end
     local function service(row)
@@ -120,6 +135,33 @@ function cards.build(v, meta, popup)
 
     if popup then
         local kind = popup.kind
+        local ko = v.locale == "ko"
+        if kind == "menu" then
+            add(ui("menu"), "title")
+            add(ui("keyboard"), "note")
+            local n = 0
+            if catalog.english or i18n.english then
+                n = n + 1
+                add(n .. ".  " .. ui("language"), "option",
+                    {kind = "locale", id = ko and "en" or "ko", index = n})
+            end
+            n = n + 1
+            add(n .. ".  " .. ui("ledger") .. " (" .. #meta.album .. ")", "option",
+                {kind = "popup", id = "album", index = n})
+            n = n + 1
+            add(n .. ".  " .. ui("book"), "option", {kind = "popup", id = "book", index = n})
+            if v.studentId and v.screen ~= "welcome" and v.screen ~= "saved" then
+                n = n + 1
+                add(n .. ".  " .. ui("bond"), "option", {kind = "popup", id = "bond", index = n})
+                n = n + 1
+                add(n .. ".  " .. ui("inventory") .. " (" .. #v.inventory .. ")", "option",
+                    {kind = "popup", id = "inventory", index = n})
+            else
+                n = n + 1
+                add(n .. ".  " .. ui("reset"), "option", {kind = "popup", id = "reset", index = n})
+            end
+            return card
+        end
         add(ui(kind == "album" and "ledger" or kind), "title")
         if kind == "album" or kind == "book" then
             local rows, total = archive.page(meta, kind, popup.index, 1)
@@ -164,11 +206,11 @@ function cards.build(v, meta, popup)
         elseif kind == "provinces" then
             add(ui("localPrivacy"), "note")
             list_page(catalog.provinces, 6, function(name, i)
-                add(i .. ".  " .. regions.label(catalog.welfare, name), "option",
+                add(i .. ".  " .. province_label(name), "option",
                     {kind = "province", id = name, index = i})
             end)
         elseif kind == "districts" then
-            add(regions.label(catalog.welfare, popup.id), "tag")
+            add(province_label(popup.id), "tag")
             local names = {"_all"}
             for _, name in ipairs(regions.districts(catalog, popup.id)) do table.insert(names, name) end
             list_page(names, 5, function(name, i)
@@ -193,6 +235,7 @@ function cards.build(v, meta, popup)
             else
                 add(heading, "tag")
             end
+            if v.locale == "en" then add(welfare_en_note, "note") end
             if data and data.sample then add(ui("sample"), "note") end
             if n == 0 then add(ui("noLocal"), "tag") end
             if n == 0 or v.region.sgg == "_all" then
@@ -209,6 +252,7 @@ function cards.build(v, meta, popup)
             service(popup.item)
             add("6.  " .. ui("list"), "option", {kind = "returnList", index = 6})
         elseif kind == "support" then
+            if v.locale == "en" then add(welfare_en_note, "note") end
             local rows = cards.matches(v)
             card.count = #rows
             service(rows[popup.index])
@@ -287,20 +331,20 @@ function cards.build(v, meta, popup)
                 seen[label] = true
             end
             add(table.concat(help, "   /   "), "note")
-            local matches = cards.matches(v)
-            if #matches > 0 then
-                add(ui("support") .. "  (" .. #matches .. ")", "link",
-                    {kind = "popup", id = "support"}, catalog.welfare.sample and ui("sample") or matches[1].title)
-            end
         end
         local saved = location()
         add("1.  " .. ui("nearby"), "link",
             {kind = "popup", id = saved and "nearby" or "provinces", index = 1}, saved or ui("localFirst"))
+        local matches = cards.matches(v)
+        if #matches > 0 then
+            add("2.  " .. ui("support") .. "  (" .. #matches .. ")", "link",
+                {kind = "popup", id = "support", index = 2}, catalog.welfare.sample and ui("sample") or matches[1].title)
+        end
         primary(#v.inventory == 0 and "record" or "pick", "next")
     elseif screen == "leave" then
         add(ui("leave"), "title")
-        for i, id in ipairs(v.inventory) do
-            add(i .. ".  " .. item(id), "option", {kind = "record", id = id, index = i},
+        for _, id in ipairs(v.inventory) do
+            add(item(id), "option", {kind = "record", id = id},
                 t("item." .. id .. ".story"))
         end
     elseif screen == "saved" then

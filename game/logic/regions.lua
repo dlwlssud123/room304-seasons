@@ -37,7 +37,8 @@ end
 function regions.results(data, selection, priorities)
     local localData = data and data["local"]
     local alias = area(data, selection.ctpv)
-    local province = localData and localData[alias and alias.ctpv or selection.ctpv] or {}
+    local province = localData and localData[selection.ctpv] or {}
+    local merged = alias and localData and localData[alias.ctpv] or {}
     local rows, seen, rank = {}, {}, {}
     for i, cat in ipairs(priorities) do rank[cat] = rank[cat] or i end
     local function append(list, scope, category)
@@ -50,8 +51,12 @@ function regions.results(data, selection, priorities)
             end
         end
     end
-    if selection.sgg ~= "_all" then append(province[selection.sgg], "district") end
+    if selection.sgg ~= "_all" then
+        append(province[selection.sgg], "district")
+        append(merged[selection.sgg], "district")
+    end
     append(province._all, "province")
+    append(merged._all, "province")
     local localCount = #rows
     local categories = {}
     for cat in pairs(data and data.categories or {}) do table.insert(categories, cat) end

@@ -157,7 +157,9 @@ local function blocked(code)
 end
 fault = "read"
 blocked("BAD_SAVE")
+local unreadable = storage.load()
 fault = nil
+fails("SAVE_CONFLICT", storage.reset(true, "ko", unreadable))
 files[header] = {version = 2}
 blocked("UNSUPPORTED_VERSION")
 fails("UNSUPPORTED_VERSION", storage.save(files[header]))
@@ -173,6 +175,8 @@ blocked("BAD_SAVE")
 fails("CONFIRM_REQUIRED", storage.reset(false))
 assert(storage.reset(true))
 
+-- Start a separate empty slot for the standalone archive used in the size tests.
+files = {}
 fault = "serialize"
 fails("SERIALIZE_FAILED", storage.save(meta))
 fault = "oversized"
@@ -201,6 +205,60 @@ local before = #writes
 assert(storage.save(restored) and #writes == before + 1)
 files[header .. "_1"] = nil
 blocked("BAD_SAVE")
+
+-- Pre-revision v1, two readers and a reset. No stale writes, even to numbered parts.
+files = {[header] = archive.new()}
+local first, stale = storage.load(), storage.load()
+assert(archive.record(first, finish(first, 1), "memo"))
+assert(storage.save(first))
+local written = #writes
+stale.region = changed
+fails("SAVE_CONFLICT", storage.save(stale))
+fails("SAVE_CONFLICT", storage.reset(true, "en", stale))
+for i = 1, 33 do assert(archive.record(stale, finish(stale, 1), "memo")) end
+fails("SAVE_CONFLICT", storage.save(stale))
+assert(#writes == written and not files[header .. "_1"] and #storage.load().album == 1)
+local afterReset = assert(storage.reset(true, "en", first))
+assert(afterReset.locale == "en" and storage.load().locale == "en")
+fails("SAVE_CONFLICT", storage.save(first))
+assert(#storage.load().album == 0)
+
+-- A browser tab can still see the old filesystem header after another tab saves.
+local oldHtml, marker = html5, ""
+html5 = {run = function(code)
+    if code:find("setItem",1,true) then marker = marker .. "x" end
+    return marker
+end}
+local tab, other = storage.load(), storage.load()
+local cached = archive.copy(files)
+assert(storage.save(tab))
+files = cached
+fails("SAVE_CONFLICT", storage.save(other))
+html5 = oldHtml
+
+local function check_ending(key, sem, causes, friend, valid)
+    files[header] = archive.copy(first)
+    local e = files[header].album[1]
+    e.endingKey, e.semester, e.causes, e.friendId = "ui.ending." .. key, sem, causes, friend
+    if valid then
+        local loaded, err = storage.load()
+        assert(not err and loaded.album[1].endingKey == e.endingKey)
+    else
+        blocked("BAD_SAVE")
+    end
+end
+check_ending("money", 1, {}, nil, false)
+check_ending("graduate", 7, {}, nil, false)
+check_ending("unknown", 8, {}, nil, false)
+check_ending("friend", 8, {}, nil, false)
+check_ending("graduate_money", 8, {}, "tariq", false)
+check_ending("mental", 8, {"money","mental"}, nil, false)
+check_ending("money", 1, {"money","money"}, nil, false)
+check_ending("money", 8, {"money","mental"}, nil, true)
+check_ending("friend", 8, {}, "retired", true)
+for _, key in ipairs({"graduate", "graduate_money", "graduate_grade"}) do
+    check_ending(key, 8, {}, nil, true)
+end
 sys = original
 
 package.preload["generated.ko"] = function()

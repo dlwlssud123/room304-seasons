@@ -1,6 +1,17 @@
 "use strict";
 
 const STATS = { money: "생활비", mental: "멘탈", grade: "학점" };
+const DROP_LINES = {
+  money: "다음 달 방값을 마련하지 못했다. 열쇠를 돌려주고 일자리를 구하러 간다.",
+  mental: "오늘은 수업보다 나를 돌보는 일이 먼저다. 짐을 싸고 긴 쉼을 택했다.",
+  grade: "학사 경고 끝에 학교를 떠난다. 마지막으로 도서관 책을 반납했다."
+};
+const GRAD_LINES = {
+  grade: "졸업장 사이에 대학원 합격 편지를 끼웠다. 다시 봄이 기다려진다.",
+  money: "졸업식 뒤 첫 독립을 시작한다. 이번에는 내 이름으로 계약한 방이다.",
+  standard: "졸업장을 들고 돌아본 복도. 팔을 쭉 뻗어 마지막 사진을 남겼다."
+};
+const FRIEND_LINE = "의 목소리가 졸업식 맨 뒷줄에서도 들린다. “여기 좀 봐!”";
 const SUPPORT = {
   money: ["emergency_fund", "food_support", "housing_advice"],
   mental: ["campus_counseling", "crisis_line", "health_clinic", "peer_support"],
@@ -347,19 +358,22 @@ class Game {
     if (!this.causes.length && !(this.sem === 8 && this.turn === 3)) return false;
     this.phase = "ending";
     this.ending = this.causes.length ? "중퇴" : "졸업";
-    const reasons = {
-      money: "다음 달 방값을 마련하지 못했다. 열쇠를 돌려주고 일자리를 구하러 간다.",
-      mental: "오늘은 수업보다 나를 돌보는 일이 먼저다. 짐을 싸고 긴 쉼을 택했다.",
-      grade: "학사 경고 끝에 학교를 떠난다. 마지막으로 도서관 책을 반납했다."
-    };
     const friend = keys(this.bond).sort((a, b) => this.bond[b] - this.bond[a])[0];
-    if (this.causes.length) this.line = reasons[this.causes[0]];
-    else if (friend && this.bond[friend] >= 4) this.line = this.data.chars.get(friend).name + "의 목소리가 졸업식 맨 뒷줄에서도 들린다. “여기 좀 봐!”";
-    else if (this.stats.grade >= 8) this.line = "졸업장 사이에 대학원 합격 편지를 끼웠다. 다시 봄이 기다려진다.";
-    else if (this.stats.money >= 8) this.line = "졸업식 뒤 첫 독립을 시작한다. 이번에는 내 이름으로 계약한 방이다.";
-    else this.line = "졸업장을 들고 돌아본 복도. 팔을 쭉 뻗어 마지막 사진을 남겼다.";
+    if (this.causes.length) this.line = DROP_LINES[this.causes[0]];
+    else if (friend && this.bond[friend] >= 4) this.line = this.data.chars.get(friend).name + FRIEND_LINE;
+    else if (this.stats.grade >= 8) this.line = GRAD_LINES.grade;
+    else if (this.stats.money >= 8) this.line = GRAD_LINES.money;
+    else this.line = GRAD_LINES.standard;
     return true;
   }
+}
+
+// Prototype v0 stored the ending text itself rather than a translation key.
+function validRecord(r) {
+  if (!validId(r?.name) || !Number.isInteger(r.sem) || r.sem < 1 || r.sem > 8 || !validId(r.line)) return false;
+  if (r.ending === "중퇴") return Object.values(DROP_LINES).includes(r.line);
+  return r.ending === "졸업" && r.sem === 8 && (Object.values(GRAD_LINES).includes(r.line) ||
+    (r.line.endsWith(FRIEND_LINE) && validId(r.line.slice(0, -FRIEND_LINE.length))));
 }
 
 function mount() {
@@ -375,16 +389,28 @@ function mount() {
   const collected = new Set();
   let game;
   let page = "welcome";
+  const revision = KEY + ".revision";
+  const snapshot = () => [KEY, BOOK, revision].map(key => localStorage.getItem(key));
+  let previous, unreadable = false;
   try {
-    album = list(JSON.parse(localStorage.getItem(KEY))).filter(r => r && typeof r.name === "string");
-    for (const id of list(JSON.parse(localStorage.getItem(BOOK)))) {
+    previous = snapshot();
+    const rows = JSON.parse(previous[0] ?? "[]");
+    if (!Array.isArray(rows) || !rows.every(validRecord)) throw Error("Invalid album");
+    album = rows;
+    for (const id of list(JSON.parse(previous[1]))) {
       if (validId(id)) collected.add(id);
     }
   } catch {
+    unreadable = true;
     $("warning").textContent = "기록을 읽지 못했어요. 이 창에서는 계속 플레이할 수 있어요.";
   }
-  function save(bookOnly = false) {
+  function save(bookOnly = false, reset = false) {
+    if (unreadable && !reset) return;
     try {
+      if (!previous || snapshot().some((value, i) => value !== previous[i])) {
+        $("warning").textContent = "다른 창에서 기록이 바뀌어 저장을 멈췄어요. 새로고침해 주세요.";
+        return;
+      }
       if (!bookOnly) {
         if (album.length) localStorage.setItem(KEY, JSON.stringify(album));
         else {
@@ -395,6 +421,9 @@ function mount() {
       }
       if (collected.size) localStorage.setItem(BOOK, JSON.stringify([...collected]));
       else localStorage.removeItem(BOOK);
+      localStorage.setItem(revision, String(Number(previous[2] || 0) + 1));
+      previous = snapshot();
+      unreadable = false;
       $("warning").textContent = "";
     } catch {
       $("warning").textContent = "저장이 차단되어 이 창에서만 기록이 유지돼요.";
@@ -478,7 +507,7 @@ function mount() {
     if (!confirm("방에 남긴 물건과 앨범, " + bookTitle + " 기록을 모두 지울까요? 진행 중인 입주자도 초기화됩니다.")) return;
     album = [];
     collected.clear();
-    save();
+    save(false, true);
     game = null;
     show("welcome");
   };

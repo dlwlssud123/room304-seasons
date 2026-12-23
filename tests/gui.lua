@@ -40,27 +40,30 @@ local function check_layout(blocks)
 end
 
 local engine, rng = require("logic.engine"), require("logic.rng")
+local i18n = require("app.i18n")
+assert(catalog.english and i18n.english, "English translation incomplete")
 local maxPages, four, tagged = 0, 0, 0
-local function check_event(e, opts)
+local function check_event(e, opts, locale)
     assert(#opts >= 2 and #opts <= 4)
-    if #opts == 4 then four = four + 1 end
-    local event = {locale = "ko", screen = "event", eventId = e.id, turn = 1, arc = e.arc,
+    if locale == "ko" and #opts == 4 then four = four + 1 end
+    local event = {locale = locale, screen = "event", eventId = e.id, turn = 1, arc = e.arc,
         focusChanges = {{kind = "stat", id = "money", delta = 1}}, options = opts}
     event.scheduled = true
     event.focusChanges[2] = {kind = "stat", id = "mental", delta = -1}
     event.focusChanges[3] = {kind = "bond", id = "jungsoon", delta = 1}
     local card = cards.build(event, {})
     local sheet, pages = layout.story(card, measure)
-    assert(sheet.h <= 259 and #pages <= 2, e.id.." pages="..#pages.." sheet="..sheet.h)
+    assert(sheet.h <= 259 and #pages <= 2, locale..":"..e.id.." pages="..#pages.." sheet="..sheet.h)
     local count = 0
     for _, page in ipairs(pages) do
-        assert(page.h-11 <= (#pages == 1 and 327 or 281))
+        assert(page.h-11 <= (#pages == 1 and 327 or 281), locale..":"..e.id.." page.h="..page.h)
         for _, note in ipairs(page) do
             count = count + 1
             assert(note.action.index == count and note.action.kind == "choose")
             if opts[count].trait then
-                tagged = tagged + 1
-                assert(note.trait and note.trait ~= "이전 기록" and measure(note.trait,22,"pen") <= 190)
+                if locale == "ko" then tagged = tagged + 1 end
+                assert(note.trait and note.trait ~= "이전 기록" and note.trait ~= "Earlier record"
+                    and measure(note.trait,22,"pen") <= 190, locale..":"..tostring(note.trait))
                 assert(note[1].y - note[1].size/2 >= 30)
             else
                 assert(not note.trait)
@@ -76,6 +79,24 @@ local function check_event(e, opts)
     end
     assert(count == #opts)
     maxPages = math.max(maxPages, #pages)
+end
+for _, locale in ipairs({"ko", "en"}) do
+    for _, item in ipairs(catalog.items) do
+        local tagLines = layout.wrap(i18n.t(locale, "item." .. item.id .. ".name"), 112,
+            function(v) return measure(v, 19, "pen") end)
+        assert(#tagLines <= 2, locale .. ":item." .. item.id)
+    end
+    local welcomeSheet = layout.story(cards.build({locale = locale, screen = "welcome", generation = 1},
+        {album = {}, learned = {}}), measure)
+    assert(welcomeSheet.h <= 259, locale .. ":welcome")
+    for _, st in ipairs(catalog.students) do
+        local stSheet = layout.story(cards.build({locale = locale, screen = "student",
+            generation = 1, studentId = st.id}, {album = {}, learned = {}}), measure)
+        assert(stSheet.h <= 259, locale .. ":student." .. st.id)
+    end
+    local focusSheet, focusPages = layout.story(cards.build({locale = locale, screen = "focus"},
+        {album = {}, learned = {}}), measure)
+    assert(focusSheet.h <= 259 and #focusPages <= 2, locale .. ":focus")
 end
 -- Exercise each possible guest and both shelf states, ignoring event-level draw gates.
 local fullShelf = {}
@@ -93,7 +114,8 @@ for _,e in ipairs(catalog.events) do
             for _,opt in ipairs(run.options) do keys[#keys+1] = tostring(opt.key) end
             local signature = table.concat(keys, "/")
             if not tested[signature] then
-                check_event(e, run.options)
+                check_event(e, run.options, "ko")
+                check_event(e, run.options, "en")
                 tested[signature] = true
             end
         end
@@ -134,32 +156,82 @@ assert(#regions.results(nil, selected, {}) == 0)
 local noLocal, n = regions.results(localData, {ctpv = "부산광역시", sgg = "_all"}, {})
 assert(n == 0 and #noLocal == 1 and noLocal[1].scope == "national")
 assert(#catalog.provinces == 17)
+local merged = "전남광주통합특별시"
+catalog.welfare = {
+    areas = {
+        ["광주광역시"] = {ctpv=merged, sggs={"서구","광산구"}},
+        ["전라남도"] = {ctpv=merged, sggs={"영암군","나주시"}}
+    },
+    ["local"] = {
+        ["광주광역시"] = {["광산구"]={offer("old", "food_daily")}},
+        ["전라남도"] = {["나주시"]={offer("old", "food_daily")}},
+        [merged] = {["광산구"]={offer("new", "food_daily")}, ["나주시"]={offer("new", "food_daily")},
+            _all={offer("old", "food_daily"), offer("both", "food_daily")}}
+    }
+}
+for _, locale in ipairs({"ko","en"}) do
+    for _, region in ipairs({{ctpv="광주광역시",sgg="광산구"}, {ctpv="전라남도",sgg="나주시"}}) do
+        local districts = cards.build({locale=locale},{},{kind="districts",id=region.ctpv,index=1})
+        assert(districts.blocks[5].action.region.sgg==region.sgg)
+        local nearby = cards.build({locale=locale,region=region,causes={}},{},{kind="nearby",index=1})
+        local ids = {}
+        for _, block in ipairs(nearby.blocks) do
+            if block.action and block.action.kind=="service" then table.insert(ids,block.action.item.id) end
+        end
+        assert(table.concat(ids,",")=="old,new,both")
+        check_layout(nearby.blocks)
+    end
+end
+catalog.welfare = data
 local visited, serviceCount = 0, 0
 if data and data.regions then
-    local covered = {}
-    local function check_results(selection)
-        local view = {locale = "ko", region = selection, help = sample.help, causes = sample.causes}
-        local all, n = regions.results(data, selection, {"health_medical", "emergency_finance"})
-        for _, result in ipairs(all) do covered[result.item.id] = true end
-        local ids = {}
-        for page = 1, math.max(1, math.ceil(#all / 3)) do
-            local card = cards.build(view, {}, {kind = "nearby", index = page})
-            check_layout(card.blocks)
-            for _, block in ipairs(card.blocks) do
-                if block.action and block.action.kind == "service" then
-                    table.insert(ids, block.action.item.id)
-                end
+    for page = 1, math.ceil(#catalog.provinces / 6) do
+        for _, locale in ipairs({"ko", "en"}) do
+            local pcard = cards.build({locale = locale}, {}, {kind = "provinces", index = page})
+            check_layout(pcard.blocks)
+            if locale == "en" and page == 1 then
+                assert(pcard.blocks[3].text:find("Seoul 서울특별시", 1, true))
+                assert(pcard.blocks[4].text:find("Busan 부산광역시", 1, true))
             end
         end
-        assert(#ids == #all)
-        for i, result in ipairs(all) do assert(ids[i] == result.item.id) end
+    end
+    local covered = {}
+    local function check_results(selection)
+        local all, n = regions.results(data, selection, {"health_medical", "emergency_finance"})
+        for _, result in ipairs(all) do covered[result.item.id] = true end
+        for _, locale in ipairs({"ko", "en"}) do
+            local view = {locale = locale, region = selection, help = sample.help, causes = sample.causes}
+            local ids = {}
+            for page = 1, math.max(1, math.ceil(#all / 3)) do
+                local card = cards.build(view, {}, {kind = "nearby", index = page})
+                check_layout(card.blocks)
+                if locale == "en" and page == 1 then
+                    local hasEnNote = false
+                    for _, block in ipairs(card.blocks) do
+                        if block.text:find("official info in Korean", 1, true) then hasEnNote = true end
+                    end
+                    assert(hasEnNote)
+                end
+                for _, block in ipairs(card.blocks) do
+                    if block.action and block.action.kind == "service" then
+                        table.insert(ids, block.action.item.id)
+                    end
+                end
+            end
+            assert(#ids == #all)
+            for i, result in ipairs(all) do assert(ids[i] == result.item.id) end
+        end
         visited = visited + 1
         return n
     end
     for _, province in ipairs(catalog.provinces) do
         local alias = data.areas and data.areas[province]
         local group = data["local"][alias and alias.ctpv or province] or {}
-        for _, district in ipairs(regions.districts(catalog, province)) do
+        local dlist = regions.districts(catalog, province)
+        for page = 1, math.max(1, math.ceil((#dlist + 1) / 5)) do
+            check_layout(cards.build({locale = "en"}, {}, {kind = "districts", id = province, index = page}).blocks)
+        end
+        for _, district in ipairs(dlist) do
             local selection = {ctpv = province, sgg = district}
             assert(regions.valid(catalog, selection))
             local count = check_results(selection)
@@ -172,14 +244,17 @@ if data and data.regions then
         for _, list in pairs(group) do
             for _, row in ipairs(list) do
                 assert(covered[row.id], row.id)
-                local card = cards.build({locale = "ko"}, {}, {kind = "service", item = row})
-                assert(check_layout(card.blocks) == 2)
-                local link, provenance
-                for _, block in ipairs(card.blocks) do
-                    if block.action and block.action.kind == "url" then link = block.action.id end
-                    if block.text:find(data.fetchedAt, 1, true) then provenance = true end
+                for _, locale in ipairs({"ko", "en"}) do
+                    local card = cards.build({locale = locale}, {}, {kind = "service", item = row})
+                    assert(check_layout(card.blocks) == 2)
+                    local link, provenance, keptTitle
+                    for _, block in ipairs(card.blocks) do
+                        if block.action and block.action.kind == "url" then link = block.action.id end
+                        if block.text:find(data.fetchedAt, 1, true) then provenance = true end
+                        if block.text == row.title then keptTitle = true end
+                    end
+                    assert(link and link:match("^https://") and provenance and keptTitle)
                 end
-                assert(link and link:match("^https://") and provenance)
                 serviceCount = serviceCount + 1
             end
         end
@@ -233,6 +308,16 @@ gui = {
     end
 }
 dofile("game/gui/room.gui_script")
+-- Browser default locale: non-ko browser starts in English on empty save; ko starts in Korean.
+html5 = {run = function() return "en-US" end}
+local sBrowser = {}
+init(sBrowser)
+assert(sBrowser.v.locale == "en")
+html5 = {run = function() return "ko-KR" end}
+init(sBrowser)
+assert(sBrowser.v.locale == "ko")
+html5 = nil
+
 local s = {}
 local now = os.time
 os.time = function() return 3428989595 end
@@ -292,6 +377,19 @@ press(find("popup", "reset"))
 assert(find("reset"))
 press(find("close"))
 assert(s.v.rev == 0)
+-- Switch KO <-> EN on welcome screen and via Pause/Menu (Esc + key 1), preserving storage & state.
+press(find("locale", "en"))
+assert(s.v.locale == "en" and saved.locale == "en" and s.v.screen == "welcome")
+html5 = {run = function() return "ko-KR" end}
+init(sBrowser)
+assert(sBrowser.v.locale == "en", "saved language must override browser language")
+html5 = nil
+key("escape")
+assert(s.popup and s.popup.kind == "menu")
+key("option1")
+assert(s.v.locale == "ko" and saved.locale == "ko" and s.popup and s.popup.kind == "menu")
+key("escape")
+assert(not s.popup and s.v.screen == "welcome")
 local screens, support = {}, false
 local function last_page()
     while s.forward and s.forward.action.kind == "page" do key("next") end
@@ -390,7 +488,18 @@ local function play()
     end
     error("unfinished run")
 end
-for _ = 1, 12 do
+for runIdx = 1, 12 do
+    if runIdx == 7 then
+        key("escape")
+        assert(s.popup and s.popup.kind == "menu")
+        key("option1")
+        assert(s.v.locale == "en" and saved.locale == "en")
+        key("escape")
+        assert(not s.popup)
+    elseif runIdx == 10 then
+        press(find("locale", "ko"))
+        assert(s.v.locale == "ko" and saved.locale == "ko")
+    end
     key("enter")
     play()
 end
@@ -431,6 +540,13 @@ for _,mouse in ipairs({false,true}) do
     key("enter")
     key("option1")
     assert(s.v.screen=="event" and s.v.options[4].trait=="night_owl" and not s.keys[4])
+    local eventId, rngState = s.v.eventId, s.session.rng.state
+    key("escape")
+    key("option1")
+    key("escape")
+    assert(s.v.eventId == eventId and s.session.rng.state == rngState and s.v.screen == "event")
+    assert(s.v.locale == "en" and saved.locale == "en")
+    press(find("locale", "ko"))
     local rev, expected = s.v.rev, s.v.options[4].key
     key("option4")
     assert(s.v.rev==rev)
@@ -441,6 +557,87 @@ for _,mouse in ipairs({false,true}) do
     if not mouse then init(s) end
 end
 catalog.students, catalog.events = students, events
+-- The review seed reaches graduation with seven items, including a clinic map.
+for _, locale in ipairs({"ko", "en"}) do
+    local allItems = {}
+    for _, item in ipairs(catalog.items) do table.insert(allItems, item.id) end
+    local leave = cards.build({locale=locale, screen="leave", inventory=allItems}, {})
+    local sequence = 0
+    for _, p in ipairs(layout.pages(leave.blocks,664,460,measure)) do
+        local number = 0
+        for _, b in ipairs(p) do
+            if b.action then
+                sequence, number = sequence+1, number+1
+                assert(number <= 6 and b.action.index == number and b.action.id == allItems[sequence])
+                assert(b.lines[1].text:sub(1,2) == number .. ".")
+            end
+        end
+    end
+    assert(sequence == #allItems)
+    for _, mouse in ipairs({false,true}) do
+        saved, s = nil, {}
+        os.time = function() return 3563576360 end
+        init(s)
+        os.time = now
+        if locale=="en" then press(find("locale", "en")) end
+        key("enter")
+        key("enter")
+        for digit in ("1213 4222 3112 3211 2212 3122 2122 4211"):gmatch("%d") do
+            if s.v.screen=="result" then last_page() key("enter") end
+            if not s.keys[tonumber(digit)] then key("next") end
+            assert(s.keys[tonumber(digit)])
+            key("option"..digit)
+        end
+        assert(s.v.screen=="ending" and #s.v.inventory==7 and s.v.studentId=="arin")
+        local foundSupport = false
+        repeat
+            if find("popup","support") then
+                key("option2")
+                assert(s.popup.kind=="support")
+                key("escape")
+                foundSupport = true
+            end
+            if not s.forward then break end
+            key("next")
+        until false
+        assert(foundSupport and s.enter)
+        key("enter")
+        assert(s.v.screen=="leave")
+        last_page()
+        local target = assert(find("record","clinic_memo"))
+        local index, rev = target.action.index, s.v.rev
+        assert(index <= 6 and s.keys[index] == target)
+        if mouse then press(target) else key("option"..index) end
+        assert(s.v.rev==rev+1 and s.v.screen=="saved" and s.v.itemId=="clinic_memo")
+        assert(#saved.album==1 and saved.album[1].itemId=="clinic_memo" and saved.locale==locale)
+        local album = cards.build(s.v,saved,{kind="album",index=1})
+        assert(album.stamp==i18n.t(locale,"ui.passStamp"))
+        check_layout(album.blocks)
+    end
+end
+
+-- An older window cannot replace a later record through an English menu change.
+local newer = {}
+init(newer)
+assert(newer.v.locale=="en")
+local previous = archive.copy(saved)
+saved.revision = saved.revision + 1
+saved.album[2] = archive.copy(saved.album[1])
+saved.album[2].generation, saved.album[2].itemId, saved.nextGeneration = 2, nil, 3
+s = newer
+press(find("locale","ko"))
+assert(s.v.warning.code=="SAVE_CONFLICT" and #saved.album==2 and saved.locale=="en")
+press(find("locale","en"))
+assert(s.v.warning.code=="SAVE_CONFLICT" and not find("retry"))
+saved = previous
+saved.album[1].endingKey = "ui.ending.money"
+html5 = {run=function() return "en-US" end}
+init(s)
+html5 = nil
+assert(s.v.locale=="en" and s.v.warning.code=="BAD_SAVE" and #s.session.meta.album==0)
+press(find("locale","ko"))
+assert(saved.album[1].endingKey=="ui.ending.money" and saved.locale=="en")
+
 assert(total < 512)
 print(("GUI contracts OK: %d events, max %d pages, 12 runs, %d pooled nodes, welfare=%s")
     :format(#catalog.events, maxPages, total, tostring(support)))

@@ -5,7 +5,7 @@ local catalog = {["characters"]={
 {["descKey"]="character.sunwoo.desc",["icon"]="sunwoo",["id"]="sunwoo",["nameKey"]="character.sunwoo.name"},
 {["descKey"]="character.jungsoon.desc",["icon"]="jungsoon",["id"]="jungsoon",["nameKey"]="character.jungsoon.name"},
 {["descKey"]="character.mansoo.desc",["icon"]="mansoo",["id"]="mansoo",["nameKey"]="character.mansoo.name"}
-},["english"]=false,["events"]={
+},["english"]=true,["events"]={
 {["choices"]={
 {["effects"]={["mental"]=1},["gainItem"]="electric_blanket",["hintKey"]="event.ev_first_week_closet.choice.1.hint",["key"]=1,["labelKey"]="event.ev_first_week_closet.choice.1.label",["resultKey"]="event.ev_first_week_closet.choice.1.result"},
 {["effects"]={["grade"]=1},["gainItem"]="umbrella_stand",["hintKey"]="event.ev_first_week_closet.choice.2.hint",["key"]=2,["labelKey"]="event.ev_first_week_closet.choice.2.label",["resultKey"]="event.ev_first_week_closet.choice.2.result"},

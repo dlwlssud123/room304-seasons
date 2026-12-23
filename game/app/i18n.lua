@@ -3,6 +3,12 @@ local ko = require("generated.ko")
 local en = require("generated.en")
 local reported = {}
 
+local ready = next(ko) ~= nil
+for k in pairs(ko) do
+    if not en[k] then ready = false break end
+end
+i18n.english = ready
+
 function i18n.t(locale, key, args)
     local text = locale == "en" and en[key] or nil
     if not text then

@@ -133,7 +133,10 @@ local function activate(self, target)
             id = a.id, index = a.index, region = a.region})
         if not view then
             self.v = session.view(self.session)
-            if err.code ~= "STALE_REV" then self.error = self.ui("failed") end
+            if err.code == "SAVE_CONFLICT" then self.popup = nil
+            elseif err.code ~= "STALE_REV" then self.error = self.ui("failed") end
+        elseif a.kind == "locale" then
+            self.v, self.page, self.popupPage = view, 1, 1
         elseif a.kind == "region" then
             self.v, self.popup, self.popupPage = view, {kind = "nearby", index = 1}, 1
         else
@@ -203,6 +206,7 @@ local function select_target(self, target)
 end
 
 function on_input(self, id, action)
+    if self.motion and self.motion.target then return true end
     if id == hash("click") then
         if action.pressed then self.pressed = pick(self, action) end
         if action.released then
@@ -213,9 +217,13 @@ function on_input(self, id, action)
         return true
     end
     if not action.pressed then return false end
-    if id == hash("escape") and self.popup then
+    if id == hash("escape") then
         self.error = nil
-        return_list(self)
+        if self.popup then
+            return_list(self)
+        else
+            self.popup, self.popupPage = {kind = "menu", index = 1}, 1
+        end
         render(self)
     elseif id == hash("enter") then select_target(self, self.enter)
     elseif id == hash("prev") then select_target(self, self.back)

@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Check collector safeguards offline
+        run: node tests/fetch_kr_welfare.mjs
+
       - name: Fetch and normalize Korean youth & central welfare APIs
         env:
           YOUTHCENTER_API_KEY: ${{ secrets.YOUTHCENTER_API_KEY }}
@@ -36,33 +39,22 @@ jobs:
           node tools/fetch_kr_welfare.mjs
 
       - name: Verify generated snapshot integrity
+        run: node tools/fetch_kr_welfare.mjs --verify
+
+      - name: Validate region coverage before committing
         run: |
-          node -e '
-            const fs = require("node:fs");
-            const vm = require("node:vm");
-            const j = JSON.parse(fs.readFileSync("generated/welfare_kr.json", "utf8"));
-            if (j.isSample) throw new Error("Expected live API data, got sample");
-            const cats = Object.keys(j.categories || {});
-            if (cats.length !== 8) throw new Error("Expected 8 categories, got " + cats.length);
-            for (const c of cats) {
-              if (!Array.isArray(j.categories[c]) || j.categories[c].length === 0) {
-                throw new Error("Empty category: " + c);
-              }
-            }
-            const ctx = { window: {} };
-            vm.runInNewContext(fs.readFileSync("prototype/welfare_kr.js", "utf8"), ctx);
-            if (!ctx.window.WELFARE_KR || ctx.window.WELFARE_KR.fetchedAt !== j.fetchedAt) {
-              throw new Error("prototype/welfare_kr.js mismatch");
-            }
-          '
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc
+          pip install fonttools
+          node tools/export_data.mjs
+          python tools/font_check.py
+          node tests/export_data.mjs
+          pandoc lua tests/gui.lua
 
       - name: Commit updated welfare snapshot if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          node tools/export_data.mjs
-          pip install fonttools
-          python tools/font_check.py
           git add prototype/welfare_kr.js generated/welfare_kr.json game/generated game/assets
           if git diff --cached --quiet; then
             echo "No changes in welfare snapshot."

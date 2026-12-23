@@ -1,5 +1,6 @@
 -- Coordinates are in the 1280 x 720 room, origin at top left.
 local catalog = require("generated.catalog")
+local i18n = require("app.i18n")
 local cards = require("gui.cards")
 local layout = require("gui.layout")
 local scene = {}
@@ -225,8 +226,9 @@ local function desk(s)
     local warning = s.v.warning
     local message = s.ui("keys")
     if warning then
-        local locked = warning.code=="BAD_SAVE" or warning.code=="UNSUPPORTED_VERSION"
-        message = s.ui(locked and "readonly" or "failed")
+        local conflict = warning.code=="SAVE_CONFLICT"
+        local locked = conflict or warning.code=="BAD_SAVE" or warning.code=="UNSUPPORTED_VERSION"
+        message = s.ui(conflict and "conflict" or locked and "readonly" or "failed")
         if not locked then sign(s, s.ui("retry"), 775, 678, 168, {kind="retry"}, nil, true) end
     end
     text(s, s.error or message, 80, 695, warning and 514 or 614, 15, paper)
@@ -235,10 +237,17 @@ local function desk(s)
         box(s, x, 678, 144, 40, white, 0, 0).action = popup("reset")
         text(s, s.ui("reset"), x, 696, 144, 15, paper, "ui", true)
     end
-    if catalog.english then
-        local ko = s.v.locale=="ko"
-        sign(s, ko and "EN" or "KO", 1220, 20, 48, {kind="locale", id=ko and "en" or "ko"})
+    local ko = s.v.locale=="ko"
+    if catalog.english or i18n.english then
+        local face = box(s, 967, 682, 142, 32, 0xE9E2D0)
+        face.action = {kind="locale", id=ko and "en" or "ko"}
+        text(s, s.ui("switchTo"), 973, 698, 130, 16, night, "ui", true)
+        box(s, 967, 712, 142, 2, ink, 0, .32)
     end
+    local menuFace = box(s, 1118, 682, 142, 32, night)
+    menuFace.action = popup("menu")
+    text(s, s.ui("menuButton"), 1124, 698, 130, 15, paper, "ui", true)
+    box(s, 1118, 712, 142, 2, ink, 0, .32)
 end
 
 local function pager(s, number, count, x, y, nextLabel)
